@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#fbf6eb">
+  <title>Lab Test - Quality Inspection</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2.8.3">
+  <script src="auth-guard.js?v=1.0.0"></script>
+</head>
+
+<body>
+  <div class="app" style="padding-top: calc(62px + env(safe-area-inset-top));">
+
+    <!-- ═══ NOTIFICATION DRAWER / SHEET ═══ -->
+    <div class="notif-overlay" id="notifOverlay"></div>
+    <div class="notif-sheet" id="notifSheet">
+      <div class="notif-sheet-header">
+        <div class="notif-header-title">
+          <span>Notifications</span>
+        </div>
+        <button class="notif-close-btn" id="notifCloseBtn" aria-label="Close notifications">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="notif-list">
+        <div class="notif-item">
+          <div class="notif-item-icon">✓</div>
+          <div class="notif-item-body">
+            <strong>Lab Test Database Ready</strong>
+            <p>Lab test standards and database connection are active.</p>
+            <small>Active</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ USER PROFILE CARD / SHEET ═══ -->
+    <div class="profile-overlay" id="profileOverlay"></div>
+    <div class="profile-sheet" id="profileSheet">
+      <div class="profile-sheet-header">
+        <span class="ps-header-title">My Profile</span>
+        <button class="profile-close-btn" id="profileCloseBtn" aria-label="Close profile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="ps-user-card">
+        <div class="ps-avatar" id="profileAvatarText">QC</div>
+        <div class="ps-user-details">
+          <h3 class="ps-user-name" id="profileUserName">Inspector</h3>
+          <span class="ps-company-tag">Trio Trend Exports Pvt. Ltd.</span>
+        </div>
+      </div>
+
+      <div class="ps-info-grid">
+        <div class="ps-info-item">
+          <span class="ps-info-label">Active Units</span>
+          <span class="ps-info-val">P-32, S-18, S-37+</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">System Status</span>
+          <span class="ps-info-val ps-status-online">
+            <span class="ps-status-dot"></span> Online
+          </span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">Current App</span>
+          <span class="ps-info-val" id="profileAppVer">v1.4.4</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">Access Level</span>
+          <span class="ps-info-val">Lab Test Entry</span>
+        </div>
+      </div>
+
+      <div class="ps-actions">
+        <button type="button" class="ps-action-btn" id="labProfileSyncBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-1.19" />
+          </svg>
+          <span>Sync Database</span>
+        </button>
+
+        <button type="button" class="ps-logout-btn" id="profileLogoutBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ TOPBAR / HEADER ═══ -->
+    <header class="topbar"
+      style="position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; z-index: 85; box-sizing: border-box; background-color: #fbf6eb;">
+      <a href="index.html" class="icon-btn" id="backToHomeBtn" title="Back to Home" aria-label="Back to Home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </a>
+
+      <div class="brand-center">
+        <img src="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg"
+          alt="Trio Trend Exports" class="topbar-brand-logo">
+        <span class="topbar-brand-divider"></span>
+        <div class="topbar-brand-text">
+          <span class="brand-title">Lab Test</span>
+          <span class="brand-sub">Material Testing Form</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="icon-btn notif-btn" id="bellBtn" title="Notifications" aria-label="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span class="notif-dot"></span>
+        </button>
+
+        <button class="avatar-badge" id="avatarBtn" title="Profile" aria-label="User Profile">
+          <span id="userAvatarText">QC</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══ MAIN CONTENT AREA (Dedicated Lab Test Form) ═══ -->
+    <main class="content eol-main-content lab-main-content">
+
+      <div class="form-sheet eol-standalone-sheet open" id="labSheet">
+
+        <form class="sheet-form" id="labTestForm" novalidate>
+          <div class="sheet-scroll-area">
+
+            <!-- Section 1: Lab Selection -->
+            <div class="form-section-banner">
+              <div class="fs-title-wrap">
+                <span class="fs-dot"></span>
+                <h3>Test Selection</h3>
+              </div>
+              <div class="lab-section-actions">
+                <button type="button" class="lab-reset-pill-btn" id="labQuickSyncBtn" title="Sync Database">Sync</button>
+                <button type="button" class="lab-reset-pill-btn" id="labResetBtn" title="Reset Selection">Reset</button>
+              </div>
+            </div>
+
+            <!-- 1. Type (Internal / External) -->
+            <div class="form-group">
+              <label class="form-label">
+                <span>1. Lab Type</span>
+                <span class="req-star">*</span>
+              </label>
+              <div class="lab-type-segmented" id="labTypeGroup" role="radiogroup" aria-label="Lab Type">
+                <button type="button" class="lab-type-btn" data-type="Internal" aria-pressed="false">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                  </svg>
+                  <span>Internal</span>
+                </button>
+                <button type="button" class="lab-type-btn" data-type="External" aria-pressed="false">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                  </svg>
+                  <span>External</span>
+                </button>
+              </div>
+              <input type="hidden" id="lab_type" name="lab_type" required>
+            </div>
+
+            <!-- 2. Buyer -->
+            <div class="form-group">
+              <label class="form-label" for="labBuyerTrigger">
+                <span>2. Buyer</span>
+                <span class="req-star">*</span>
+              </label>
+              <div class="input-wrapper custom-dropdown" id="labBuyerDropdown">
+                <div class="form-input dropdown-trigger is-disabled" id="labBuyerTrigger" tabindex="0">
+                  <div class="trigger-left">
+                    <span id="labBuyerText">Select Type first...</span>
+                  </div>
+                  <span class="trigger-arrow">&darr;</span>
+                </div>
+
+                <div class="dropdown-menu" id="labBuyerMenu">
+                  <div class="dropdown-search">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="8" />
+                      <path d="M21 21l-4.3-4.3" />
+                    </svg>
+                    <input type="text" id="labBuyerSearch" placeholder="Search buyer...">
+                  </div>
+                  <ul class="dropdown-list" id="labBuyerList">
+                    <li class="dropdown-item disabled">Select Type first...</li>
+                  </ul>
+                </div>
+
+                <input type="hidden" id="lab_buyer" name="lab_buyer" required>
+              </div>
+            </div>
+
+            <!-- 3. Materials -->
+            <div class="form-group">
+              <label class="form-label" for="labMaterialTrigger">
+                <span>3. Materials</span>
+                <span class="req-star">*</span>
+              </label>
+              <div class="input-wrapper custom-dropdown" id="labMaterialDropdown">
+                <div class="form-input dropdown-trigger is-disabled" id="labMaterialTrigger" tabindex="0">
+                  <div class="trigger-left">
+                    <span id="labMaterialText">Select Buyer first...</span>
+                  </div>
+                  <span class="trigger-arrow">&darr;</span>
+                </div>
+
+                <div class="dropdown-menu" id="labMaterialMenu">
+                  <div class="dropdown-search">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="8" />
+                      <path d="M21 21l-4.3-4.3" />
+                    </svg>
+                    <input type="text" id="labMaterialSearch" placeholder="Search material...">
+                  </div>
+                  <ul class="dropdown-list" id="labMaterialList">
+                    <li class="dropdown-item disabled">Select Buyer first...</li>
+                  </ul>
+                </div>
+
+                <input type="hidden" id="lab_materials" name="lab_materials" required>
+              </div>
+            </div>
+
+            <!-- 4. ETD (Entered once for tests submitted) -->
+            <div class="form-group">
+              <label class="form-label" for="lab_etd">
+                <span>4. ETD</span>
+                <span class="req-star">*</span>
+              </label>
+              <div class="date-field-wrap">
+                <input type="date" class="form-input" id="lab_etd" name="lab_etd" required>
+                <span class="date-display" id="lab_etd_display">DD/MM/YYYY</span>
+              </div>
+              <div class="lab-recent-etds" id="labRecentEtds" hidden></div>
+            </div>
+
+            <!-- Section 2: Test Parameters Checklist -->
+            <div class="form-section-banner">
+              <div class="fs-title-wrap">
+                <span class="fs-dot"></span>
+                <h3>Lab Tests (<span id="labTestCountNum">0</span>)</h3>
+              </div>
+              <div class="lab-section-actions">
+                <span class="fs-badge" id="labProgressBadge">0 / 0 Done</span>
+                <span class="fs-badge" id="labOverallPill" hidden>0 Remaining</span>
+              </div>
+            </div>
+
+            <div class="lab-tests-list" id="labTestsList">
+              <div class="lab-empty-state">
+                Select <strong>Type</strong>, <strong>Buyer</strong>, <strong>Materials</strong>, and <strong>ETD</strong>
+                above to load tests. Already submitted items will be marked <strong>Submitted</strong>.
+              </div>
+            </div>
+
+          </div>
+
+        </form>
+      </div>
+
+    </main>
+
+    <!-- ═══ TOAST NOTIFICATION ═══ -->
+    <div class="toast" id="toast"></div>
+
+  </div>
+
+  <script src="lab_test_data.js?v=1.0.0"></script>
+  <script src="lab-test.js?v=1.2.3"></script>
+</body>
+
+</html>
