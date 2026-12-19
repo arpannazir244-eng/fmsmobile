@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf6eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FMS Mobile">
+  <link rel="apple-touch-icon"
+    href="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg">
+  <title>FMS Workspace — Mobile Production</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css?v=2.8.6">
+  <script src="auth-guard.js?v=2.0.6"></script>
+</head>
+
+<body>
+  <div class="app" style="padding-top: calc(62px + env(safe-area-inset-top));">
+
+    <!-- ═══ IN-APP LIVE UPDATE BANNER ═══ -->
+    <div class="app-update-banner" id="appUpdateBanner" style="display: none;">
+      <div class="aub-inner">
+        <div class="aub-left">
+          <span class="aub-badge">Update Ready</span>
+          <div class="aub-title">New version available (<span id="aubNewVer">v1.0.5</span>)</div>
+        </div>
+        <div class="aub-actions">
+          <button type="button" class="aub-update-btn" id="aubUpdateBtn">Update App</button>
+          <button type="button" class="aub-close-btn" id="aubCloseBtn" aria-label="Dismiss">&times;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ IN-APP LIVE UPDATE MODAL (OTA DOWNLOADER) ═══ -->
+    <div class="update-modal-overlay" id="updateModalOverlay" style="display: none;">
+      <div class="update-modal-card">
+
+        <!-- Header with App Icon and Version -->
+        <div class="umc-header">
+          <div class="umc-brand">
+            <div class="umc-icon-wrap">
+              <img src="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg"
+                alt="FMS Logo" class="umc-app-icon">
+            </div>
+            <div class="umc-title-box">
+              <h3 class="umc-title">FMS Workspace Update</h3>
+              <div class="umc-meta">
+                <span class="umc-version-badge" id="umcVersionBadge">v1.0.5</span>
+                <span class="umc-size-badge" id="umcSizeBadge">12.3 MB</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="umc-close-btn" id="umcCloseBtn" aria-label="Cancel update">&times;</button>
+        </div>
+
+        <!-- Release Notes Preview -->
+        <div class="umc-notes-card">
+          <div class="umc-notes-title">What's New in this version</div>
+          <ul class="umc-notes-list" id="umcNotesList">
+            <li>Dynamic KPI calculation for Unit filtering</li>
+            <li>Excel (.xlsx) and PDF report downloads</li>
+            <li>Live in-app auto updater & performance engine</li>
+          </ul>
+        </div>
+
+        <!-- Progress Bar & Metrics -->
+        <div class="umc-progress-section">
+          <div class="umc-status-row">
+            <span class="umc-status-text" id="umcStatusText">Ready to download</span>
+            <span class="umc-percent-text" id="umcPercentText">0%</span>
+          </div>
+
+          <div class="umc-progress-track">
+            <div class="umc-progress-fill" id="umcProgressFill" style="width: 0%;">
+              <div class="umc-progress-shimmer"></div>
+            </div>
+          </div>
+
+          <div class="umc-metrics-row">
+            <span class="umc-metric-downloaded" id="umcMetricDownloaded">0.0 MB / 12.3 MB</span>
+            <span class="umc-metric-speed" id="umcMetricSpeed">0.0 KB/s</span>
+          </div>
+        </div>
+
+        <!-- Action / Footer Section -->
+        <div class="umc-footer">
+          <button type="button" class="umc-start-btn" id="umcStartBtn" style="display: none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download & Install Now</span>
+          </button>
+          <div class="umc-sub-note" id="umcSubNote">Please keep the app open during download.</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ SIDE DRAWER ═══ -->
+    <div class="side-overlay" id="sideOverlay"></div>
+    <aside class="side-panel" id="sidePanel">
+      <div class="side-panel-head">
+        <div class="side-panel-brand">
+          <div class="side-panel-logo">
+            <img src="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg"
+              alt="Trio Trend Exports Logo" class="sp-logo-small">
+          </div>
+          <div class="sp-brand-text">
+            <strong>FMS Workspace</strong>
+            <small>Trio Trend Exports</small>
+          </div>
+        </div>
+        <button class="sp-close-btn" id="sideCloseBtn" aria-label="Close menu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-user-card">
+        <div class="drawer-avatar" id="drawerUserInitial">QC</div>
+        <div>
+          <div class="drawer-username" id="drawerUserName">Inspector</div>
+          <div class="drawer-user-role">QC Inspection Portal</div>
+        </div>
+      </div>
+
+      <div class="side-panel-label">QC</div>
+
+      <nav class="side-panel-list">
+        <a href="end-of-line.html" class="side-item" data-label="End of Line" style="text-decoration:none;">
+          <span class="side-item-icon">
+            <svg width="21" height="21" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.2 6.8C9.8 1.9 22.2 1.9 27.8 6.8"/>
+              <path d="M3.2 11.2C8.6 4.8 23.4 4.8 28.8 11.2"/>
+              <path d="M3.2 11.2C4.5 12.6 5.9 13.7 7.4 14.5M28.8 11.2C27.5 12.6 26.1 13.7 24.6 14.5"/>
+              <circle cx="16" cy="11.2" r="5"/>
+              <circle cx="16" cy="11.2" r="1.8" fill="currentColor" stroke="none"/>
+              <circle cx="18.6" cy="8.5" r="2.2" fill="var(--forest-green-light, #e8f5ee)" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="11" cy="23.5" r="4.6" stroke-width="2.3"/>
+              <path d="M11.8 27.9C13.1 29.7 14.9 30 16.2 28.9" stroke-width="2.3"/>
+              <path d="M26.8 20.5A4.6 4.6 0 1 0 26.8 26.5" stroke-width="2.3"/>
+            </svg>
+          </span>
+          <div class="side-item-content">
+            <span class="side-item-text">End of Line</span>
+            <span class="side-item-sub">Live QC Verification</span>
+          </div>
+          <span class="side-item-arrow">&rarr;</span>
+        </a>
+
+        <a href="edge-paint.html" class="side-item" data-label="Edge Paint" style="text-decoration:none;">
+          <span class="side-item-icon">
+            <svg width="19" height="19" viewBox="3 1 26 30" fill="currentColor" stroke="none" aria-hidden="true">
+              <path fill-rule="evenodd" d="M4.3 7.5A11.7 5.9 0 0 1 27.7 7.5V24.5A11.7 5.9 0 0 1 4.3 24.5ZM6.3 7.4A9.7 3.7 0 0 1 25.7 7.4C25.7 8.4 24.8 9.1 24 9.5C23.3 9.8 23 10.4 23 11.2V21.8A1 1 0 0 1 21 21.8V13.6C21 12 20 10.8 18.4 10.8C16.8 10.8 15.5 11.4 15.5 13V14.4C15.5 15.3 14.9 15.9 14.1 15.9C12.3 15.9 11 17 11 18.6V19.6A1 1 0 0 1 9 19.6V11.2C9 10.3 8.5 9.6 7.8 9.3C7 8.9 6.3 8.2 6.3 7.4Z"/>
+            </svg>
+          </span>
+          <div class="side-item-content">
+            <span class="side-item-text">Edge Paint</span>
+            <span class="side-item-sub">Stage 02 Finishing</span>
+          </div>
+          <span class="side-item-arrow">&rarr;</span>
+        </a>
+
+        <a href="pre-aql.html" class="side-item" data-label="Pre AQL" style="text-decoration:none;">
+          <span class="side-item-icon">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="19.5" cy="12.5" r="10.8"/>
+              <path d="M19.5 6.8A5.7 5.7 0 1 0 25.2 12.5"/>
+              <path d="M17.3 11.4L19.8 14L25.2 7.5"/>
+              <path d="M11.8 20.2L9.4 22.6"/>
+              <rect x="1.5" y="24.2" width="9.2" height="3.2" rx="1.1" transform="rotate(-45 6.1 25.8)"/>
+            </svg>
+          </span>
+          <div class="side-item-content">
+            <span class="side-item-text">Pre AQL</span>
+            <span class="side-item-sub">Batch Sampling Check</span>
+          </div>
+          <span class="side-item-arrow">&rarr;</span>
+        </a>
+
+        <a href="post-aql.html" class="side-item" data-label="Post AQL" style="text-decoration:none;">
+          <span class="side-item-icon">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16.0 2.2C17.2 2.2 17.8 4.7 18.9 5.0C20.1 5.3 21.9 3.4 22.9 4.0C24.0 4.6 23.2 7.1 24.0 8.0C24.9 8.8 27.4 8.0 28.0 9.1C28.6 10.1 26.7 11.9 27.0 13.1C27.3 14.2 29.9 14.8 29.9 16.0C29.9 17.2 27.3 17.8 27.0 18.9C26.7 20.1 28.6 21.9 28.0 22.9C27.4 24.0 24.9 23.2 24.0 24.0C23.2 24.9 24.0 27.4 22.9 28.0C21.9 28.6 20.1 26.7 18.9 27.0C17.8 27.3 17.2 29.9 16.0 29.9C14.8 29.9 14.2 27.3 13.1 27.0C11.9 26.7 10.1 28.6 9.1 28.0C8.0 27.4 8.8 24.9 8.0 24.0C7.1 23.2 4.6 24.0 4.0 22.9C3.4 21.9 5.3 20.1 5.0 18.9C4.7 17.8 2.2 17.2 2.2 16.0C2.2 14.8 4.7 14.2 5.0 13.1C5.3 11.9 3.4 10.1 4.0 9.1C4.6 8.0 7.1 8.8 8.0 8.0C8.8 7.1 8.0 4.6 9.1 4.0C10.1 3.4 11.9 5.3 13.1 5.0C14.2 4.7 14.8 2.2 16.0 2.2Z"/>
+              <circle cx="16" cy="16" r="8.2"/>
+              <path d="M12.3 16.2L15 18.9L19.9 13.4"/>
+            </svg>
+          </span>
+          <div class="side-item-content">
+            <span class="side-item-text">Post AQL</span>
+            <span class="side-item-sub">Final Release Verification</span>
+          </div>
+          <span class="side-item-arrow">&rarr;</span>
+        </a>
+
+        <a href="lab-test.html" class="side-item" data-label="Lab Test" style="text-decoration:none;">
+          <span class="side-item-icon">
+            <svg width="19" height="19" viewBox="0 0 32 32" fill="currentColor" stroke="none" aria-hidden="true">
+              <path fill-rule="evenodd" d="M11.7 0H20.3A1.6 1.6 0 0 1 21.9 1.6V10.8L30.2 26.8A3.6 3.6 0 0 1 27 32H5A3.6 3.6 0 0 1 1.8 26.8L10.1 10.8V1.6A1.6 1.6 0 0 1 11.7 0ZM7.9 22.8C8.5 21.6 9.8 21.5 11.3 22.1C13.8 23.1 16 24.4 18.6 24.2C20.5 24 21.6 22.9 22.8 22.6C23.8 22.4 24.6 22.9 25 23.8L26.2 26.2A1.7 1.7 0 0 1 24.7 28.5H7.3A1.7 1.7 0 0 1 5.8 26.2ZM13.5 11.7A1.4 1.4 0 1 0 13.5 14.5A1.4 1.4 0 1 0 13.5 11.7ZM13.6 16.45A2.25 2.25 0 1 0 13.6 20.95A2.25 2.25 0 1 0 13.6 16.45ZM17.4 19.9A1.4 1.4 0 1 0 17.4 22.7A1.4 1.4 0 1 0 17.4 19.9Z"/>
+            </svg>
+          </span>
+          <div class="side-item-content">
+            <span class="side-item-text">Lab Test</span>
+            <span class="side-item-sub">Stage 05 Material Testing</span>
+          </div>
+          <span class="side-item-arrow">&rarr;</span>
+        </a>
+      </nav>
+
+      <div class="drawer-footer">
+        <button class="drawer-action-btn" id="drawerUpdateBtn"
+          style="margin-top:6px; background:rgba(15,81,50,0.08); color:var(--forest-green); border:1px solid rgba(15,81,50,0.25);">
+          <span>App Version <strong id="drawerAppVersion">1.0.5</strong></span>
+          <small style="display:block; font-size:10px; opacity:0.75;">Tap to Check for Updates</small>
+        </button>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 4px;">
+          <button type="button" class="drawer-action-btn" id="drawerSyncBtn" title="Sync Database" aria-label="Sync Database" style="width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(13, 92, 58, 0.22); background: linear-gradient(145deg, #ffffff 0%, #eafaf1 100%); color: var(--forest-green); box-shadow: 0 4px 12px rgba(13, 92, 58, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+            <svg width="22" height="22" viewBox="-0.5 -0.2 32.5 32.4" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" aria-hidden="true">
+            <g transform="rotate(0 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(120 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(240 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+          </svg>
+          </button>
+          <button type="button" class="drawer-logout-btn" id="drawerLogoutBtn" title="Sign Out" aria-label="Sign Out" style="width: 46px; height: 46px; border-radius: 50%; border: none; background: #ff2147; color: #ffffff; box-shadow: 0 5px 14px rgba(255, 33, 71, 0.34); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="#ffffff" stroke-width="3.9" stroke-linecap="round" aria-hidden="true">
+            <path d="M16 6.2V13.8"/>
+            <path d="M9.7 9.7A9.1 9.1 0 1 0 22.3 9.7"/>
+          </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ═══ NOTIFICATION SHEET ═══ -->
+    <div class="notif-overlay" id="notifOverlay"></div>
+    <div class="notif-sheet" id="notifSheet">
+      <div class="notif-sheet-header">
+        <div class="notif-header-title">
+          <span>Notifications</span>
+        </div>
+        <button class="notif-close-btn" id="notifCloseBtn" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="notif-list">
+        <div class="notif-item">
+          <div class="notif-item-icon">✓</div>
+          <div class="notif-item-body">
+            <strong>Database Synced</strong>
+            <p>Production batch inventory and user permissions are live.</p>
+            <small>Active</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ USER PROFILE CARD / SHEET ═══ -->
+    <div class="profile-overlay" id="profileOverlay"></div>
+    <div class="profile-sheet" id="profileSheet">
+      <div class="profile-sheet-header">
+        <span class="ps-header-title">My Profile</span>
+        <button class="profile-close-btn" id="profileCloseBtn" aria-label="Close profile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="ps-user-card">
+        <div class="ps-avatar" id="profileAvatarText">QC</div>
+        <div class="ps-user-details">
+          <h3 class="ps-user-name" id="profileUserName">Inspector</h3>
+          <span class="ps-company-tag">Trio Trend Exports Pvt. Ltd.</span>
+        </div>
+      </div>
+
+      <div class="ps-info-grid">
+        <div class="ps-info-item">
+          <span class="ps-info-label">Active Units</span>
+          <span class="ps-info-val">P-32, S-18, S-37+</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">System Status</span>
+          <span class="ps-info-val ps-status-online">
+            <span class="ps-status-dot"></span> Online
+          </span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">Current App</span>
+          <span class="ps-info-val" id="profileAppVer">v1.0.5</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">Access Level</span>
+          <span class="ps-info-val">Full QC Line Entry</span>
+        </div>
+      </div>
+
+      <div class="ps-actions" style="flex-direction: row; align-items: center; justify-content: center; gap: 18px; margin-top: 6px;">
+        <button type="button" class="ps-action-btn" id="profileSyncBtn" title="Sync Database" aria-label="Sync Database" style="width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(13, 92, 58, 0.22); background: linear-gradient(145deg, #ffffff 0%, #eafaf1 100%); color: var(--forest-green); box-shadow: 0 4px 12px rgba(13, 92, 58, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+          <svg width="22" height="22" viewBox="-0.5 -0.2 32.5 32.4" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" aria-hidden="true">
+            <g transform="rotate(0 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(120 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(240 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+          </svg>
+        </button>
+
+        <button type="button" class="ps-logout-btn" id="profileLogoutBtn" title="Sign Out" aria-label="Sign Out" style="width: 46px; height: 46px; border-radius: 50%; border: none; background: #ff2147; color: #ffffff; box-shadow: 0 5px 14px rgba(255, 33, 71, 0.34); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="#ffffff" stroke-width="3.9" stroke-linecap="round" aria-hidden="true">
+            <path d="M16 6.2V13.8"/>
+            <path d="M9.7 9.7A9.1 9.1 0 1 0 22.3 9.7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ TOPBAR / HEADER ═══ -->
+    <header class="topbar" style="position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; z-index: 85; box-sizing: border-box; background-color: #fbf6eb;">
+      <button class="icon-btn" id="menuBtn" title="Menu" aria-label="Menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+
+      <div class="brand-center">
+        <img src="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg"
+          alt="Trio Trend Exports" class="topbar-brand-logo">
+        <span class="topbar-brand-divider"></span>
+        <div class="topbar-brand-text">
+          <span class="brand-title">FMS Workspace</span>
+          <span class="brand-sub">Trio Trend Exports</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="icon-btn notif-btn" id="bellBtn" title="Notifications" aria-label="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span class="notif-dot"></span>
+        </button>
+
+        <button class="avatar-badge" id="avatarBtn" title="Profile" aria-label="User Profile">
+          <span id="userAvatarText">QC</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══ HERO OVERVIEW CARD ═══ -->
+    <section class="hero-card">
+      <div class="hero-content-wrap">
+        <div class="hero-left-col">
+          <h1 class="hero-greeting" id="heroGreeting">Welcome, Inspector!</h1>
+          <p class="hero-tagline">FMS Workspace – Production, QC & Store in One Place</p>
+
+          <!-- Segmented Switcher Big Buttons -->
+          <div class="segmented-control-wrap">
+            <div class="segmented-control">
+              <button class="seg-btn active" id="segStagesBtn" aria-label="QC" title="QC" style="padding: 0 12px;">
+                <span class="seg-btn-icon">
+                  <svg width="20" height="20" viewBox="2.5 1 27 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true">
+                    <path d="M16 3L27 7V14.5C27 21.8 22.6 26.4 16 29C9.4 26.4 5 21.8 5 14.5V7Z"/>
+                    <path d="M10.4 15.8L14 19.5L21.6 11.8"/>
+                  </svg>
+                </span>
+              </button>
+              <button class="seg-btn" id="segKpiBtn" aria-label="Store & W/H" title="Store & W/H" style="padding: 0 12px;">
+                <span class="seg-btn-icon">
+                  <svg width="22" height="22" viewBox="-1 0 66 64" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <path d="M5 62V15L32 2L59 15V41"/>
+                    <path d="M16 15H48V21H16Z"/>
+                    <path d="M12 46V25H52V41M12 29H52M12 33H52"/>
+                    <path d="M8 62V48H22V62M13 48V52H17V48"/>
+                    <path d="M34 52V38H48V52M39 38V42H43V38"/>
+                    <path d="M34 59H31V52H51V44H58L61 52V59H59M40 59H53"/>
+                    <path d="M54 47H59L60.2 51H54Z"/>
+                    <path d="M1 62H63"/>
+                    <circle cx="37" cy="59" r="3.2"/>
+                    <circle cx="56" cy="59" r="3.2"/>
+                  </svg>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-art-col">
+          <img src="https://res.cloudinary.com/dnrgcigsj/image/upload/v1793704335/Brown_Leather_Duffel_and_Wallet_Set_sk8e4u.png" alt="Trio Trend Luxury Leather" class="hero-bag-img">
+        </div>
+      </div>
+      <button id="syncBtn" style="display:none;" aria-hidden="true"></button>
+    </section>
+
+    <!-- ═══ CONTENT AREA ═══ -->
+    <main class="content">
+
+      <!-- ── VIEW 1: HOME VIEW ── -->
+      <div id="viewHome">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <span class="section-title-icon" style="color: var(--forest-green); display: flex; align-items: center;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+            </span>
+            <h2 class="section-label" id="stagesSectionLabel">Quick Links</h2>
+          </div>
+          <button class="refresh-pill-btn" id="manualRefreshBtn" title="Refresh" aria-label="Sync" style="background: transparent; border: none; box-shadow: none; padding: 4px;">
+            <svg width="20" height="20" viewBox="-0.5 -0.2 32.5 32.4" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" aria-hidden="true">
+              <g transform="rotate(0 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+              <g transform="rotate(120 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+              <g transform="rotate(240 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            </svg>
+          </button>
+        </div>
+
+        <!-- STAGES GRID (Matches Screen 3) -->
+        <div class="clay-grid" id="stagesGrid">
+
+          <!-- Card 1: End of Line -->
+          <a href="end-of-line.html" class="stage-card stage-card--primary" data-label="End of Line"
+            style="text-decoration:none;">
+            <div class="stage-card-header">
+              <span class="stage-icon">
+                <svg width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4.2 6.8C9.8 1.9 22.2 1.9 27.8 6.8"/>
+                  <path d="M3.2 11.2C8.6 4.8 23.4 4.8 28.8 11.2"/>
+                  <path d="M3.2 11.2C4.5 12.6 5.9 13.7 7.4 14.5M28.8 11.2C27.5 12.6 26.1 13.7 24.6 14.5"/>
+                  <circle cx="16" cy="11.2" r="5"/>
+                  <circle cx="16" cy="11.2" r="1.8" fill="currentColor" stroke="none"/>
+                  <circle cx="18.6" cy="8.5" r="2.2" fill="var(--forest-green-light, #e8f5ee)" stroke="currentColor" stroke-width="1.5"/>
+                  <circle cx="11" cy="23.5" r="4.6" stroke-width="2.3"/>
+                  <path d="M11.8 27.9C13.1 29.7 14.9 30 16.2 28.9" stroke-width="2.3"/>
+                  <path d="M26.8 20.5A4.6 4.6 0 1 0 26.8 26.5" stroke-width="2.3"/>
+                </svg>
+              </span>
+              <div class="stage-count" id="eolStageCount">
+                <span class="stage-count-num" id="eolStageCountNum">—</span>
+              </div>
+            </div>
+
+            <div class="stage-card-info">
+              <h3>END OF LINE</h3>
+              <p class="stage-sub">Inspection & Warehouse</p>
+            </div>
+
+            <div class="stage-footer">
+              <span class="stage-bar stage-bar-today" id="eolTodayBar">
+                Today <span id="eolTodayCountNum">0</span>
+              </span>
+              <div class="stage-footer-right">
+                <button type="button" class="stage-report-btn" id="eolMyReportBtn" title="My Report" aria-label="My Report" onclick="event.stopPropagation(); event.preventDefault(); window.location.href='my-report.html';">
+                  <img src="my-report-icon.png?v=2" alt="" width="17" height="17" style="display: block; object-fit: contain;" aria-hidden="true">
+                </button>
+                <span class="stage-arrow" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </a>
+
+          <!-- Card 2: Edge Paint -->
+          <a href="edge-paint.html" class="stage-card" data-label="Edge Paint" style="text-decoration:none;">
+            <div class="stage-card-header">
+              <span class="stage-icon">
+                <svg width="21" height="21" viewBox="3 1 26 30" fill="currentColor" stroke="none" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M4.3 7.5A11.7 5.9 0 0 1 27.7 7.5V24.5A11.7 5.9 0 0 1 4.3 24.5ZM6.3 7.4A9.7 3.7 0 0 1 25.7 7.4C25.7 8.4 24.8 9.1 24 9.5C23.3 9.8 23 10.4 23 11.2V21.8A1 1 0 0 1 21 21.8V13.6C21 12 20 10.8 18.4 10.8C16.8 10.8 15.5 11.4 15.5 13V14.4C15.5 15.3 14.9 15.9 14.1 15.9C12.3 15.9 11 17 11 18.6V19.6A1 1 0 0 1 9 19.6V11.2C9 10.3 8.5 9.6 7.8 9.3C7 8.9 6.3 8.2 6.3 7.4Z"/>
+                </svg>
+              </span>
+              <span class="stage-num-badge">02</span>
+            </div>
+
+            <div class="stage-card-info">
+              <h3>EDGE PAINT</h3>
+              <p class="stage-sub">Edge Finishing</p>
+            </div>
+
+            <div class="stage-footer">
+              <span class="stage-status-text">Standby</span>
+              <span class="stage-arrow" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </span>
+            </div>
+          </a>
+
+          <!-- Card 3: Pre AQL -->
+          <a href="pre-aql.html" class="stage-card" data-label="Pre AQL" style="text-decoration:none;">
+            <div class="stage-card-header">
+              <span class="stage-icon">
+                <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="19.5" cy="12.5" r="10.8"/>
+                  <path d="M19.5 6.8A5.7 5.7 0 1 0 25.2 12.5"/>
+                  <path d="M17.3 11.4L19.8 14L25.2 7.5"/>
+                  <path d="M11.8 20.2L9.4 22.6"/>
+                  <rect x="1.5" y="24.2" width="9.2" height="3.2" rx="1.1" transform="rotate(-45 6.1 25.8)"/>
+                </svg>
+              </span>
+              <span class="stage-num-badge">03</span>
+            </div>
+
+            <div class="stage-card-info">
+              <h3>PRE AQL</h3>
+              <p class="stage-sub">Sampling Check</p>
+            </div>
+
+            <div class="stage-footer">
+              <span class="stage-status-text">Verified</span>
+              <span class="stage-arrow" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </span>
+            </div>
+          </a>
+
+          <!-- Card 4: Post AQL -->
+          <a href="post-aql.html" class="stage-card" data-label="Post AQL" style="text-decoration:none;">
+            <div class="stage-card-header">
+              <span class="stage-icon">
+                <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M16.0 2.2C17.2 2.2 17.8 4.7 18.9 5.0C20.1 5.3 21.9 3.4 22.9 4.0C24.0 4.6 23.2 7.1 24.0 8.0C24.9 8.8 27.4 8.0 28.0 9.1C28.6 10.1 26.7 11.9 27.0 13.1C27.3 14.2 29.9 14.8 29.9 16.0C29.9 17.2 27.3 17.8 27.0 18.9C26.7 20.1 28.6 21.9 28.0 22.9C27.4 24.0 24.9 23.2 24.0 24.0C23.2 24.9 24.0 27.4 22.9 28.0C21.9 28.6 20.1 26.7 18.9 27.0C17.8 27.3 17.2 29.9 16.0 29.9C14.8 29.9 14.2 27.3 13.1 27.0C11.9 26.7 10.1 28.6 9.1 28.0C8.0 27.4 8.8 24.9 8.0 24.0C7.1 23.2 4.6 24.0 4.0 22.9C3.4 21.9 5.3 20.1 5.0 18.9C4.7 17.8 2.2 17.2 2.2 16.0C2.2 14.8 4.7 14.2 5.0 13.1C5.3 11.9 3.4 10.1 4.0 9.1C4.6 8.0 7.1 8.8 8.0 8.0C8.8 7.1 8.0 4.6 9.1 4.0C10.1 3.4 11.9 5.3 13.1 5.0C14.2 4.7 14.8 2.2 16.0 2.2Z"/>
+                  <circle cx="16" cy="16" r="8.2"/>
+                  <path d="M12.3 16.2L15 18.9L19.9 13.4"/>
+                </svg>
+              </span>
+              <span class="stage-num-badge">04</span>
+            </div>
+
+            <div class="stage-card-info">
+              <h3>POST AQL</h3>
+              <p class="stage-sub">Packaging Release</p>
+            </div>
+
+            <div class="stage-footer">
+              <span class="stage-status-text">Approved</span>
+              <span class="stage-arrow" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </span>
+            </div>
+          </a>
+
+          <!-- Card 5: Lab Test -->
+          <a href="lab-test.html" class="stage-card" data-label="Lab Test" style="text-decoration:none;">
+            <div class="stage-card-header">
+              <span class="stage-icon">
+                <svg width="21" height="21" viewBox="0 0 32 32" fill="currentColor" stroke="none" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M11.7 0H20.3A1.6 1.6 0 0 1 21.9 1.6V10.8L30.2 26.8A3.6 3.6 0 0 1 27 32H5A3.6 3.6 0 0 1 1.8 26.8L10.1 10.8V1.6A1.6 1.6 0 0 1 11.7 0ZM7.9 22.8C8.5 21.6 9.8 21.5 11.3 22.1C13.8 23.1 16 24.4 18.6 24.2C20.5 24 21.6 22.9 22.8 22.6C23.8 22.4 24.6 22.9 25 23.8L26.2 26.2A1.7 1.7 0 0 1 24.7 28.5H7.3A1.7 1.7 0 0 1 5.8 26.2ZM13.5 11.7A1.4 1.4 0 1 0 13.5 14.5A1.4 1.4 0 1 0 13.5 11.7ZM13.6 16.45A2.25 2.25 0 1 0 13.6 20.95A2.25 2.25 0 1 0 13.6 16.45ZM17.4 19.9A1.4 1.4 0 1 0 17.4 22.7A1.4 1.4 0 1 0 17.4 19.9Z"/>
+                </svg>
+              </span>
+              <div class="stage-count" id="labStageCount">
+                <span class="stage-count-num" id="labStageCountNum">—</span>
+              </div>
+            </div>
+
+            <div class="stage-card-info">
+              <h3>LAB TEST</h3>
+              <p class="stage-sub">Material Testing</p>
+            </div>
+
+            <div class="stage-footer">
+              <span class="stage-bar stage-bar-today" id="labTodayBar">
+                Today <span id="labTodayCountNum" style="font-family: 'JetBrains Mono', monospace; font-weight: 800;">0</span>
+              </span>
+              <div class="stage-footer-right">
+                <button type="button" class="stage-report-btn" id="labMyReportBtn" title="My Lab Report" aria-label="My Lab Report" onclick="event.stopPropagation(); event.preventDefault(); window.location.href='my-lab-report.html';">
+                  <img src="my-report-icon.png?v=2" alt="" width="17" height="17" style="display: block; object-fit: contain;" aria-hidden="true">
+                </button>
+                <span class="stage-arrow" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </a>
+
+        </div>
+
+        <!-- KPI Grid (Store / Warehouse) -->
+        <div class="clay-grid kpi-grid" id="kpiGrid" hidden>
+          <div class="kpi-card">
+            <span class="stage-status-pill pink">Internal Transit</span>
+            <h3>STORE INVENTORY</h3>
+            <div class="kpi-value" id="kpiStoreValue">—</div>
+            <p class="kpi-sub">Total balance in store</p>
+          </div>
+
+          <div class="kpi-card">
+            <span class="stage-status-pill cyan">Final Dispatch</span>
+            <h3>WAREHOUSE STOCK</h3>
+            <div class="kpi-value" id="kpiWarehouseValue">—</div>
+            <p class="kpi-sub">Approved & transferred to WH</p>
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- ═══ BOTTOM NAVIGATION BAR (Exact Match to Screen 2 & 3) ═══ -->
+    <nav class="bottom-nav">
+      <button class="nav-tab active" data-view="home" aria-label="Home">
+        <span class="nav-icon">
+          <svg width="21" height="21" viewBox="0 0 32 32" fill="currentColor" stroke="none" style="stroke: none; fill: currentColor;" aria-hidden="true">
+            <path d="M16 6.56 3.05 17.35a1.25 1.25 0 0 1-1.76-.16l-.98-1.18a1.25 1.25 0 0 1 .16-1.76L14.5 3.65a2.35 2.35 0 0 1 3 0l4.88 4.07V3.9a.6.6 0 0 1 .6-.6h3.8a.6.6 0 0 1 .6.6v8.1l4.15 3.45a1.25 1.25 0 0 1 .16 1.76l-.98 1.18a1.25 1.25 0 0 1-1.76.16Z"/>
+            <path d="M16 8.38 4.56 17.9v9.44a1.35 1.35 0 0 0 1.35 1.35h7.53v-7.57h5.12v7.57h7.53a1.35 1.35 0 0 0 1.35-1.35V17.9Z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Home</span>
+      </button>
+      <!-- Center Elevated Circular Green Button (FMS AI ChatBot) -->
+      <a href="fms-ai.html" class="nav-center-action" id="navCenterAiBtn" aria-label="FMS AI" title="FMS AI">
+        <div class="action-circle ai-action-circle">
+          <svg width="26" height="26" viewBox="0.2 3.2 31.6 25.6" fill="none" stroke="none" aria-hidden="true">
+            <mask id="fms-ai-m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+              <rect x="0" y="0" width="32" height="32" fill="#fff"/>
+              <path d="M4.2 4.5H20.3A2.7 2.7 0 0 1 23 7.2V16.8A2.7 2.7 0 0 1 20.3 19.5H9.2L5.1 22.8V19.5H4.2A2.7 2.7 0 0 1 1.5 16.8V7.2A2.7 2.7 0 0 1 4.2 4.5Z" fill="#000"/>
+            </mask>
+            <path mask="url(#fms-ai-m)" fill="#fff" d="M11 8.7H28.3A2.7 2.7 0 0 1 31 11.4V21.9A2.7 2.7 0 0 1 28.3 24.6H27.3V27.2A.75.75 0 0 1 26.08 27.78L22.1 24.6H11A2.7 2.7 0 0 1 8.3 21.9V11.4A2.7 2.7 0 0 1 11 8.7Z"/>
+            <path stroke="#fff" stroke-width="1.35" stroke-linejoin="round" fill="none" d="M4.2 4.5H20.3A2.7 2.7 0 0 1 23 7.2V16.8A2.7 2.7 0 0 1 20.3 19.5H9.2L5.1 22.8V19.5H4.2A2.7 2.7 0 0 1 1.5 16.8V7.2A2.7 2.7 0 0 1 4.2 4.5Z"/>
+            <path stroke="#fff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M8.7 14.5L11.2 9L13.7 14.5M9.65 12.6H12.75M15.6 9V14.5"/>
+          </svg>
+        </div>
+      </a>
+
+      <a href="report.html" class="nav-tab" data-view="reports" aria-label="Reports" style="text-decoration: none;">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="1.5 1.5 28 29" fill="currentColor" stroke="none" style="stroke: none; fill: currentColor;" aria-hidden="true">
+            <mask id="fms-rpt-m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+              <rect x="7" y="2" width="22" height="28" rx="3" fill="#fff"/>
+              <path d="M20 2H29V11H23A3 3 0 0 1 20 8Z" fill="#000"/>
+              <circle cx="8.5" cy="11.5" r="8.5" fill="#000"/>
+              <rect x="11" y="23" width="2" height="3" rx="1" fill="#000"/>
+              <rect x="15" y="20" width="2" height="6" rx="1" fill="#000"/>
+              <rect x="19" y="21" width="2" height="5" rx="1" fill="#000"/>
+              <rect x="23" y="17" width="2" height="9" rx="1" fill="#000"/>
+            </mask>
+            <rect x="7" y="2" width="22" height="28" rx="3" mask="url(#fms-rpt-m)"/>
+            <path d="M22 2.25A.25.25 0 0 1 22.43 2.07L28.93 8.57A.25.25 0 0 1 28.75 9H23A1 1 0 0 1 22 8Z"/>
+            <path d="M9.5 5.08A6.5 6.5 0 0 1 14.92 10.5H9.5Z"/>
+            <path d="M7.5 5.08V11.5A1 1 0 0 0 8.5 12.5H14.92A6.5 6.5 0 1 1 7.5 5.08Z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Reports</span>
+      </a>
+    </nav>
+
+    <!-- ═══ TOAST ═══ -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ═══ END OF LINE BOTTOM SHEET MODAL (Curved Peach Section from Screen 2) ═══ -->
+    <div class="sheet-overlay" id="eolOverlay"></div>
+    <div class="form-sheet" id="eolSheet">
+
+      <div class="sheet-handle"></div>
+
+      <div class="sheet-header">
+        <div class="sheet-header-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+        </div>
+        <div class="sheet-header-titles">
+          <h2 class="sheet-title">End of Line</h2>
+          <p class="sheet-sub">Quality Inspection Form</p>
+        </div>
+        <button class="sheet-close-btn" id="eolCloseBtn" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form class="sheet-form" id="eolForm">
+        <div class="sheet-scroll-area">
+
+          <!-- Section 1: Batch Details -->
+          <div class="form-section-banner">
+            <div class="fs-title-wrap">
+              <span class="fs-dot"></span>
+              <h3>Batch Details</h3>
+            </div>
+            <span class="fs-badge">Auto-Fill</span>
+          </div>
+
+          <div class="batch-complete-warning" id="batchCompleteWarning" role="alert" hidden>
+            <span class="batch-complete-warning__icon">✓</span>
+            <div>
+              <strong>Warehouse transfer complete</strong>
+              <p>All quantity for this Batch ID has already been sent to WH.</p>
+            </div>
+          </div>
+
+          <!-- Batch ID Custom Dropdown -->
+          <div class="form-group">
+            <label class="form-label" for="batchTrigger">
+              <span>Batch ID</span>
+              <span class="req-star">*</span>
+            </label>
+            <div class="input-wrapper custom-dropdown" id="batchDropdown">
+              <div class="form-input dropdown-trigger" id="batchTrigger" tabindex="0">
+                <div class="trigger-left">
+                  <span id="batchTriggerText">Select Batch ID...</span>
+                </div>
+                <span class="trigger-arrow">&darr;</span>
+              </div>
+
+              <div class="dropdown-menu" id="batchMenu">
+                <div class="dropdown-search">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="M21 21l-4.3-4.3" />
+                  </svg>
+                  <input type="text" id="batchSearch" placeholder="Search batch number...">
+                </div>
+
+                <div class="dropdown-unit-filters">
+                  <button type="button" class="unit-filter-btn active" data-unit="ALL">All</button>
+                  <button type="button" class="unit-filter-btn" data-unit="P-32">P-32</button>
+                  <button type="button" class="unit-filter-btn" data-unit="S-18">S-18</button>
+                  <button type="button" class="unit-filter-btn" data-unit="S-37">S-37</button>
+                  <button type="button" class="unit-filter-btn" data-unit="S-29">S-29</button>
+                  <button type="button" class="unit-filter-btn" data-unit="14-B">14-B</button>
+                </div>
+
+                <ul class="dropdown-list" id="batchList">
+                  <li class="dropdown-item disabled">Loading batches...</li>
+                </ul>
+              </div>
+
+              <input type="hidden" id="eol_batch" name="eol_batch">
+            </div>
+          </div>
+
+          <!-- Style & Colour -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label">Style No.</label>
+              <input type="text" class="form-input readonly-input" id="eol_style" placeholder="ST-001" readonly
+                required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Colour</label>
+              <input type="text" class="form-input readonly-input" id="eol_colour" placeholder="Colour" readonly
+                required>
+            </div>
+          </div>
+
+          <!-- Available Qty & PO -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label">Available Qty</label>
+              <input type="number" class="form-input readonly-input num-mono" id="eol_qty" placeholder="0" readonly
+                required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">PO Number</label>
+              <input type="text" class="form-input readonly-input" id="eol_po" placeholder="PO-0000" readonly required>
+            </div>
+          </div>
+
+          <!-- SKU & Floor -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label">SKU</label>
+              <input type="text" class="form-input readonly-input" id="eol_sku" placeholder="SKU-000" readonly required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Floor No.</label>
+              <input type="number" class="form-input" id="eol_floor" placeholder="e.g. 2">
+            </div>
+          </div>
+
+          <!-- Unit & Fabricator -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label">Unit</label>
+              <input type="text" class="form-input readonly-input" id="eol_unit" placeholder="Unit" readonly required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fabricator</label>
+              <input type="text" class="form-input readonly-input" id="eol_fabricator" placeholder="Fabricator" readonly
+                required>
+            </div>
+          </div>
+
+          <!-- QC Inspector & ETD -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label">End-Line QC</label>
+              <input type="text" class="form-input readonly-input" id="eol_qcname" placeholder="QC Name" readonly
+                required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">ETD</label>
+              <div class="date-field-wrap">
+                <input type="date" class="form-input" id="eol_etd" required>
+                <span class="date-display" id="eol_etd_display">DD/MM/YYYY</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Checking Date -->
+          <div class="form-group">
+            <label class="form-label">Checking Date</label>
+            <div class="date-field-wrap">
+              <input type="date" class="form-input" id="eol_checkdate" required>
+              <span class="date-display" id="eol_checkdate_display">DD/MM/YYYY</span>
+            </div>
+          </div>
+
+          <!-- ─── CURVED PEACH SECTION (Matches Screen 2) ─── -->
+          <div class="peach-qc-card">
+            <div class="peach-qc-header">
+              <h3>QC Audit & Dispatch</h3>
+              <span class="pass-rate-pill" id="auditPassRateText">100% Pass</span>
+            </div>
+
+            <!-- Stepper Counters (Matches Screen 2 `- 1 +` style with manual typing) -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="eol_checked">Checked Qty</label>
+                <div class="stepper-counter-widget">
+                  <button type="button" class="stepper-btn" id="btnCheckedMinus" aria-label="Decrease">&minus;</button>
+                  <input type="number" class="stepper-val-input num-mono" id="eol_checked" value="0" min="0" step="1"
+                    inputmode="numeric" placeholder="0" autocomplete="off" required>
+                  <span id="checkedDisplayVal" style="display:none;" aria-hidden="true">0</span>
+                  <button type="button" class="stepper-btn" id="btnCheckedPlus" aria-label="Increase">&plus;</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="eol_repair">Repair Qty</label>
+                <div class="stepper-counter-widget">
+                  <button type="button" class="stepper-btn" id="btnRepairMinus" aria-label="Decrease">&minus;</button>
+                  <input type="number" class="stepper-val-input num-mono" id="eol_repair" value="0" min="0" step="1"
+                    inputmode="numeric" placeholder="0" autocomplete="off">
+                  <span id="repairDisplayVal" style="display:none;" aria-hidden="true">0</span>
+                  <button type="button" class="stepper-btn" id="btnRepairPlus" aria-label="Increase">&plus;</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Sent to Warehouse</label>
+              <input type="number" class="form-input readonly-input num-mono" id="eol_wh" placeholder="0" readonly>
+            </div>
+
+            <!-- Repair Category (Multi-Select Dropdown) -->
+            <div class="form-group" id="repairCategoryGroup">
+              <label class="form-label" for="categoryTrigger">
+                Repair Category <span class="required-star" id="repairCategoryReq" style="display:none; color: #dc2626; font-weight: 800;">*</span>
+              </label>
+              <div class="input-wrapper custom-dropdown" id="categoryDropdown">
+                <div class="form-input dropdown-trigger" id="categoryTrigger" tabindex="0">
+                  <div class="trigger-left" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: calc(100% - 24px);">
+                    <span id="categoryTriggerText" class="placeholder-text" style="color: var(--text-sub);">Select Repair Category...</span>
+                  </div>
+                  <span class="trigger-arrow">&darr;</span>
+                </div>
+
+                <div class="dropdown-menu multi-select-menu" id="categoryMenu">
+                  <div class="multi-select-header" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid rgba(13,92,58,0.08); margin-bottom: 6px;">
+                    <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">Select Categories</span>
+                    <button type="button" class="btn-clear-selection" id="categoryClearBtn" style="background: none; border: none; font-size: 11px; color: var(--forest-green); font-weight: 700; cursor: pointer; padding: 0;">Clear</button>
+                  </div>
+                  <ul class="dropdown-list" id="categoryList">
+                    <li class="dropdown-item multi-item" data-value="Stitching">
+                      <span class="item-name">Stitching</span>
+                      <span class="item-checkbox"></span>
+                    </li>
+                    <li class="dropdown-item multi-item" data-value="Edge-Paint">
+                      <span class="item-name">Edge-Paint</span>
+                      <span class="item-checkbox"></span>
+                    </li>
+                    <li class="dropdown-item multi-item" data-value="Workmanship">
+                      <span class="item-name">Workmanship</span>
+                      <span class="item-checkbox"></span>
+                    </li>
+                    <li class="dropdown-item multi-item" data-value="Finishing">
+                      <span class="item-name">Finishing</span>
+                      <span class="item-checkbox"></span>
+                    </li>
+                    <li class="dropdown-item multi-item" data-value="Hardware">
+                      <span class="item-name">Hardware</span>
+                      <span class="item-checkbox"></span>
+                    </li>
+                    <li class="dropdown-item multi-item" data-value="Assembly">
+                      <span class="item-name">Assembly</span>
+                      <span class="item-checkbox"></span>
+                    </li>
+                    <li class="dropdown-item multi-item" data-value="Material">
+                      <span class="item-name">Material</span>
+                      <span class="item-checkbox"></span>
+                    </li>
+                  </ul>
+                  <div style="padding-top: 6px; border-top: 1px solid rgba(13,92,58,0.08); margin-top: 6px; text-align: right;">
+                    <button type="button" id="categoryDoneBtn" class="primary-pill-btn" style="padding: 4px 14px; font-size: 11px; height: auto; border-radius: 999px;">Done</button>
+                  </div>
+                </div>
+
+                <input type="hidden" id="eol_repair_category" name="eol_repair_category">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Repairing Reason</label>
+              <textarea class="form-input form-textarea" id="eol_reason" placeholder="Notes or defect reasons..."
+                rows="2"></textarea>
+            </div>
+
+            <div style="display:none;" id="auditSummaryDetail"></div>
+            <div style="display:none;" id="auditSummaryWh"></div>
+          </div>
+
+        </div>
+
+        <!-- Sticky Bottom Form Actions (Matches Screen 2 "Add to Cart" + Heart) -->
+        <div class="form-actions-sticky">
+          <button type="submit" class="form-btn-submit">Submit Verification</button>
+          <button type="reset" class="form-btn-reset" id="eolResetBtn" title="Reset Form" aria-label="Reset Form">
+            <svg width="26" height="26" viewBox="-0.5 0 33 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 6.4A14.5 14.5 0 0 1 27.5 6.4M27.9 2.3V6.6H23.6"/>
+              <path d="M27.5 25.6A14.5 14.5 0 0 1 4.5 25.6M4.1 29.7V25.4H8.4"/>
+              <path stroke-width="1.9" d="M1.6 19.6V12.4H4.05A1.9 1.9 0 0 1 4.05 16.2H1.6M3.8 16.2L5.65 19.6M11.9 12.4H8.45V19.6H11.9M8.45 16H11.3M18 13.4C17.4 12.5 15.1 12.2 14.55 13.6C14.1 14.9 15.3 15.6 16.4 16C17.6 16.4 18.6 17.2 18.1 18.5C17.5 19.8 15.1 19.7 14.45 18.65M24.45 12.4H21V19.6H24.45M21 16H23.85M26.85 12.4H30.75M28.8 12.4V19.6"/>
+            </svg>
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+  </div>
+
+  <script src="xlsx.full.min.js?v=1.0.5"></script>
+  <script src="jspdf.umd.min.js?v=1.0.5"></script>
+  <script src="jspdf.plugin.autotable.min.js?v=1.0.5"></script>
+  <script src="endline_qc_data.js?v=2.6.0"></script>
+  <script src="db.js?v=2.9.6"></script>
+  <script src="main.js?v=2.9.21"></script>
+</body>
+
+</html>
