@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf6eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FMS Reports">
+  <link rel="apple-touch-icon" href="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg">
+  <title>FMS Workspace — Inspection Reports</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css?v=1.2.0">
+  <link rel="stylesheet" href="report.css?v=1.3.3">
+  <script src="auth-guard.js?v=2.0.6"></script>
+</head>
+
+<body>
+  <div class="app" style="padding-top: calc(62px + env(safe-area-inset-top));">
+
+    <!-- ═══ NOTIFICATION SHEET ═══ -->
+    <div class="notif-overlay" id="notifOverlay"></div>
+    <div class="notif-sheet" id="notifSheet">
+      <div class="notif-sheet-header">
+        <div class="notif-header-title">
+          <span>Notifications</span>
+        </div>
+        <button class="notif-close-btn" id="notifCloseBtn" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="notif-list">
+        <div class="notif-item">
+          <div class="notif-item-icon">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <div class="notif-item-body">
+            <strong>Database Synced</strong>
+            <p>Production batch inventory and user permissions are live.</p>
+            <small>Active</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ USER PROFILE CARD / SHEET ═══ -->
+    <div class="profile-overlay" id="profileOverlay"></div>
+    <div class="profile-sheet" id="profileSheet">
+      <div class="profile-sheet-header">
+        <span class="ps-header-title">My Profile</span>
+        <button class="profile-close-btn" id="profileCloseBtn" aria-label="Close profile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="ps-user-card">
+        <div class="ps-avatar" id="profileAvatarText">QC</div>
+        <div class="ps-user-details">
+          <h3 class="ps-user-name" id="profileUserName">Inspector</h3>
+          <span class="ps-company-tag">Trio Trend Exports Pvt. Ltd.</span>
+        </div>
+      </div>
+
+      <div class="ps-info-grid">
+        <div class="ps-info-item">
+          <span class="ps-info-label">Active Units</span>
+          <span class="ps-info-val">P-32, S-18, S-37+</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">System Status</span>
+          <span class="ps-info-val ps-status-online">
+            <span class="ps-status-dot"></span> Online
+          </span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">Current App</span>
+          <span class="ps-info-val" id="profileAppVer">v1.0.7</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">Access Level</span>
+          <span class="ps-info-val">Full QC Line Entry</span>
+        </div>
+      </div>
+
+      <div class="ps-actions" style="flex-direction: row; align-items: center; justify-content: center; gap: 18px; margin-top: 6px;">
+        <button type="button" class="ps-action-btn" id="profileSyncBtn" title="Sync Database" aria-label="Sync Database" style="width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(13, 92, 58, 0.22); background: linear-gradient(145deg, #ffffff 0%, #eafaf1 100%); color: var(--forest-green); box-shadow: 0 4px 12px rgba(13, 92, 58, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+          <svg width="22" height="22" viewBox="-0.5 -0.2 32.5 32.4" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" aria-hidden="true">
+            <g transform="rotate(0 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(120 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(240 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+          </svg>
+        </button>
+
+        <button type="button" class="ps-logout-btn" id="profileLogoutBtn" title="Sign Out" aria-label="Sign Out" style="width: 46px; height: 46px; border-radius: 50%; border: none; background: #ff2147; color: #ffffff; box-shadow: 0 5px 14px rgba(255, 33, 71, 0.34); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="#ffffff" stroke-width="3.9" stroke-linecap="round" aria-hidden="true">
+            <path d="M16 6.2V13.8"/>
+            <path d="M9.7 9.7A9.1 9.1 0 1 0 22.3 9.7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ TOPBAR / HEADER ═══ -->
+    <header class="topbar" style="position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; z-index: 85; box-sizing: border-box; background-color: #fbf6eb;">
+      <a href="index.html" class="icon-btn" id="backToHomeBtn" title="Back to Home" aria-label="Back to Home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </a>
+
+      <div class="brand-center">
+        <img src="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg"
+          alt="Trio Trend Exports" class="topbar-brand-logo">
+        <span class="topbar-brand-divider"></span>
+        <div class="topbar-brand-text">
+          <span class="brand-title">QC Reports</span>
+          <span class="brand-sub">Trio Trend Exports</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="icon-btn notif-btn" id="bellBtn" title="Notifications" aria-label="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span class="notif-dot"></span>
+        </button>
+
+        <button class="avatar-badge" id="avatarBtn" title="Profile" aria-label="User Profile">
+          <span id="userAvatarText">QC</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══ MAIN CONTENT AREA ═══ -->
+    <main class="content" style="padding-top: 14px;">
+
+      <!-- Section Header -->
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-label">Inspection Reports</h2>
+          <span class="section-badge">4 Stages</span>
+        </div>
+        <button class="refresh-pill-btn" id="repSyncBtn" title="Sync Report Data" aria-label="Sync Report Data" style="background: transparent; border: none; box-shadow: none; padding: 4px;">
+          <svg width="20" height="20" viewBox="-0.5 -0.2 32.5 32.4" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" aria-hidden="true">
+            <g transform="rotate(0 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(120 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(240 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+          </svg>
+        </button>
+      </div>
+
+      <!-- ── 4-STAGE KPI CARDS (Each links to its separate report page) ── -->
+      <div class="report-stages-grid clay-grid">
+
+        <!-- Stage 1: End of Line -->
+        <a href="report-eol.html" class="stage-card stage-card--primary report-stage-card" id="stageCardEol">
+          <div class="stage-card-header">
+            <span class="stage-icon">
+              <svg width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.2 6.8C9.8 1.9 22.2 1.9 27.8 6.8"/>
+                <path d="M3.2 11.2C8.6 4.8 23.4 4.8 28.8 11.2"/>
+                <path d="M3.2 11.2C4.5 12.6 5.9 13.7 7.4 14.5M28.8 11.2C27.5 12.6 26.1 13.7 24.6 14.5"/>
+                <circle cx="16" cy="11.2" r="5"/>
+                <circle cx="16" cy="11.2" r="1.8" fill="currentColor" stroke="none"/>
+                <circle cx="18.6" cy="8.5" r="2.2" fill="var(--forest-green-light, #e8f5ee)" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="11" cy="23.5" r="4.6" stroke-width="2.3"/>
+                <path d="M11.8 27.9C13.1 29.7 14.9 30 16.2 28.9" stroke-width="2.3"/>
+                <path d="M26.8 20.5A4.6 4.6 0 1 0 26.8 26.5" stroke-width="2.3"/>
+              </svg>
+            </span>
+            <div class="stage-count">
+              <span class="stage-count-num" id="repEolCountNum">219</span>
+            </div>
+          </div>
+          <div class="stage-card-info">
+            <h3>END LINE QC-FMS</h3>
+            <p class="stage-sub">Deep Quality & Defect Reasons Analysis</p>
+          </div>
+          <div class="stage-footer">
+            <span class="stage-status-text">Open Report</span>
+            <span class="stage-arrow" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </span>
+          </div>
+        </a>
+
+        <!-- Stage 2: Edge Paint -->
+        <a href="report-edge-paint.html" class="stage-card report-stage-card" id="stageCardEdgePaint">
+          <div class="stage-card-header">
+            <span class="stage-icon">
+              <svg width="21" height="21" viewBox="3 1 26 30" fill="currentColor" stroke="none" aria-hidden="true">
+                <path fill-rule="evenodd" d="M4.3 7.5A11.7 5.9 0 0 1 27.7 7.5V24.5A11.7 5.9 0 0 1 4.3 24.5ZM6.3 7.4A9.7 3.7 0 0 1 25.7 7.4C25.7 8.4 24.8 9.1 24 9.5C23.3 9.8 23 10.4 23 11.2V21.8A1 1 0 0 1 21 21.8V13.6C21 12 20 10.8 18.4 10.8C16.8 10.8 15.5 11.4 15.5 13V14.4C15.5 15.3 14.9 15.9 14.1 15.9C12.3 15.9 11 17 11 18.6V19.6A1 1 0 0 1 9 19.6V11.2C9 10.3 8.5 9.6 7.8 9.3C7 8.9 6.3 8.2 6.3 7.4Z"/>
+              </svg>
+            </span>
+            <span class="stage-num-badge">02</span>
+          </div>
+          <div class="stage-card-info">
+            <h3>EDGE PAINT</h3>
+            <p class="stage-sub">Edge Finishing Reports</p>
+          </div>
+          <div class="stage-footer">
+            <span class="stage-status-text">Open Report</span>
+            <span class="stage-arrow" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </span>
+          </div>
+        </a>
+
+        <!-- Stage 3: Pre AQL -->
+        <a href="report-pre-aql.html" class="stage-card report-stage-card" id="stageCardPreAql">
+          <div class="stage-card-header">
+            <span class="stage-icon">
+              <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="19.5" cy="12.5" r="10.8"/>
+                <path d="M19.5 6.8A5.7 5.7 0 1 0 25.2 12.5"/>
+                <path d="M17.3 11.4L19.8 14L25.2 7.5"/>
+                <path d="M11.8 20.2L9.4 22.6"/>
+                <rect x="1.5" y="24.2" width="9.2" height="3.2" rx="1.1" transform="rotate(-45 6.1 25.8)"/>
+              </svg>
+            </span>
+            <span class="stage-num-badge">03</span>
+          </div>
+          <div class="stage-card-info">
+            <h3>PRE AQL</h3>
+            <p class="stage-sub">Sampling Check Reports</p>
+          </div>
+          <div class="stage-footer">
+            <span class="stage-status-text">Open Report</span>
+            <span class="stage-arrow" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </span>
+          </div>
+        </a>
+
+        <!-- Stage 4: Post AQL -->
+        <a href="report-post-aql.html" class="stage-card report-stage-card" id="stageCardPostAql">
+          <div class="stage-card-header">
+            <span class="stage-icon">
+              <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16.0 2.2C17.2 2.2 17.8 4.7 18.9 5.0C20.1 5.3 21.9 3.4 22.9 4.0C24.0 4.6 23.2 7.1 24.0 8.0C24.9 8.8 27.4 8.0 28.0 9.1C28.6 10.1 26.7 11.9 27.0 13.1C27.3 14.2 29.9 14.8 29.9 16.0C29.9 17.2 27.3 17.8 27.0 18.9C26.7 20.1 28.6 21.9 28.0 22.9C27.4 24.0 24.9 23.2 24.0 24.0C23.2 24.9 24.0 27.4 22.9 28.0C21.9 28.6 20.1 26.7 18.9 27.0C17.8 27.3 17.2 29.9 16.0 29.9C14.8 29.9 14.2 27.3 13.1 27.0C11.9 26.7 10.1 28.6 9.1 28.0C8.0 27.4 8.8 24.9 8.0 24.0C7.1 23.2 4.6 24.0 4.0 22.9C3.4 21.9 5.3 20.1 5.0 18.9C4.7 17.8 2.2 17.2 2.2 16.0C2.2 14.8 4.7 14.2 5.0 13.1C5.3 11.9 3.4 10.1 4.0 9.1C4.6 8.0 7.1 8.8 8.0 8.0C8.8 7.1 8.0 4.6 9.1 4.0C10.1 3.4 11.9 5.3 13.1 5.0C14.2 4.7 14.8 2.2 16.0 2.2Z"/>
+                <circle cx="16" cy="16" r="8.2"/>
+                <path d="M12.3 16.2L15 18.9L19.9 13.4"/>
+              </svg>
+            </span>
+            <span class="stage-num-badge">04</span>
+          </div>
+          <div class="stage-card-info">
+            <h3>POST AQL</h3>
+            <p class="stage-sub">Packaging Release Reports</p>
+          </div>
+          <div class="stage-footer">
+            <span class="stage-status-text">Open Report</span>
+            <span class="stage-arrow" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </span>
+          </div>
+        </a>
+
+      </div>
+
+    </main>
+
+    <!-- ═══ BOTTOM NAVIGATION BAR ═══ -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-tab" aria-label="Home">
+        <span class="nav-icon">
+          <svg width="21" height="21" viewBox="0 0 32 32" fill="currentColor" stroke="none" style="stroke: none; fill: currentColor;" aria-hidden="true">
+            <path d="M16 6.56 3.05 17.35a1.25 1.25 0 0 1-1.76-.16l-.98-1.18a1.25 1.25 0 0 1 .16-1.76L14.5 3.65a2.35 2.35 0 0 1 3 0l4.88 4.07V3.9a.6.6 0 0 1 .6-.6h3.8a.6.6 0 0 1 .6.6v8.1l4.15 3.45a1.25 1.25 0 0 1 .16 1.76l-.98 1.18a1.25 1.25 0 0 1-1.76.16Z"/>
+            <path d="M16 8.38 4.56 17.9v9.44a1.35 1.35 0 0 0 1.35 1.35h7.53v-7.57h5.12v7.57h7.53a1.35 1.35 0 0 0 1.35-1.35V17.9Z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Home</span>
+      </a>
+      <!-- Center Elevated Circular Green Button (FMS AI ChatBot) -->
+      <a href="fms-ai.html" class="nav-center-action" id="navCenterAiBtn" aria-label="FMS AI" title="FMS AI">
+        <div class="action-circle ai-action-circle">
+          <svg width="26" height="26" viewBox="0.2 3.2 31.6 25.6" fill="none" stroke="none" aria-hidden="true">
+            <mask id="fms-ai-m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+              <rect x="0" y="0" width="32" height="32" fill="#fff"/>
+              <path d="M4.2 4.5H20.3A2.7 2.7 0 0 1 23 7.2V16.8A2.7 2.7 0 0 1 20.3 19.5H9.2L5.1 22.8V19.5H4.2A2.7 2.7 0 0 1 1.5 16.8V7.2A2.7 2.7 0 0 1 4.2 4.5Z" fill="#000"/>
+            </mask>
+            <path mask="url(#fms-ai-m)" fill="#fff" d="M11 8.7H28.3A2.7 2.7 0 0 1 31 11.4V21.9A2.7 2.7 0 0 1 28.3 24.6H27.3V27.2A.75.75 0 0 1 26.08 27.78L22.1 24.6H11A2.7 2.7 0 0 1 8.3 21.9V11.4A2.7 2.7 0 0 1 11 8.7Z"/>
+            <path stroke="#fff" stroke-width="1.35" stroke-linejoin="round" fill="none" d="M4.2 4.5H20.3A2.7 2.7 0 0 1 23 7.2V16.8A2.7 2.7 0 0 1 20.3 19.5H9.2L5.1 22.8V19.5H4.2A2.7 2.7 0 0 1 1.5 16.8V7.2A2.7 2.7 0 0 1 4.2 4.5Z"/>
+            <path stroke="#fff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M8.7 14.5L11.2 9L13.7 14.5M9.65 12.6H12.75M15.6 9V14.5"/>
+          </svg>
+        </div>
+      </a>
+
+      <a href="report.html" class="nav-tab active" aria-label="Reports">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="1.5 1.5 28 29" fill="currentColor" stroke="none" style="stroke: none; fill: currentColor;" aria-hidden="true">
+            <mask id="fms-rpt-m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+              <rect x="7" y="2" width="22" height="28" rx="3" fill="#fff"/>
+              <path d="M20 2H29V11H23A3 3 0 0 1 20 8Z" fill="#000"/>
+              <circle cx="8.5" cy="11.5" r="8.5" fill="#000"/>
+              <rect x="11" y="23" width="2" height="3" rx="1" fill="#000"/>
+              <rect x="15" y="20" width="2" height="6" rx="1" fill="#000"/>
+              <rect x="19" y="21" width="2" height="5" rx="1" fill="#000"/>
+              <rect x="23" y="17" width="2" height="9" rx="1" fill="#000"/>
+            </mask>
+            <rect x="7" y="2" width="22" height="28" rx="3" mask="url(#fms-rpt-m)"/>
+            <path d="M22 2.25A.25.25 0 0 1 22.43 2.07L28.93 8.57A.25.25 0 0 1 28.75 9H23A1 1 0 0 1 22 8Z"/>
+            <path d="M9.5 5.08A6.5 6.5 0 0 1 14.92 10.5H9.5Z"/>
+            <path d="M7.5 5.08V11.5A1 1 0 0 0 8.5 12.5H14.92A6.5 6.5 0 1 1 7.5 5.08Z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Reports</span>
+      </a>
+    </nav>
+
+    <!-- ═══ TOAST ═══ -->
+    <div class="toast" id="toast"></div>
+
+  </div>
+
+  <script src="endline_qc_data.js?v=2.5.1"></script>
+  <script src="db.js?v=2.9.6"></script>
+  <script src="report.js?v=2.3.2"></script>
+</body>
+
+</html>

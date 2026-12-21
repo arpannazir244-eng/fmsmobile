@@ -1,0 +1,438 @@
+/* ==========================================
+   FMS WORKSPACE — CUSTOM FLAT CALENDAR PICKER
+   Zero gradients — flat standard colors only
+   ========================================== */
+
+/* Hide native browser calendar indicator on enhanced date inputs */
+input[type="date"].fms-cal-native {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+}
+
+input[type="date"].fms-cal-native::-webkit-calendar-picker-indicator {
+  display: none !important;
+  -webkit-appearance: none !important;
+}
+
+/* Hide legacy overlay text span when custom trigger takes over */
+.date-field-wrap .date-display.fms-cal-replaced {
+  display: none !important;
+}
+
+/* Field wrapper created automatically for standalone inputs */
+.fms-cal-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Clickable trigger button matching the page's input style */
+.fms-cal-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.fms-cal-trigger:focus-visible {
+  outline: none;
+  border-color: #0d5c3a !important;
+  box-shadow: 0 0 0 2.5px rgba(13, 92, 58, 0.18) !important;
+}
+
+/* Form style (.form-input inside .date-field-wrap) */
+.date-field-wrap .fms-cal-trigger {
+  min-height: 44px;
+  padding: 10px 12px;
+  background-color: #ffffff;
+  border: 1.5px solid #d6ded9;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b7671;
+}
+
+.date-field-wrap .fms-cal-trigger.has-value {
+  color: #1a2420;
+}
+
+.date-field-wrap .fms-cal-trigger.is-missing-field {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+  box-shadow: 0 0 0 2.5px rgba(220, 38, 38, 0.14) !important;
+}
+
+/* Distinct flat state colors for required Lab Test dates (Inhouse Date & Testing Date):
+   Red until selected, Green when selected (zero gradient) */
+#lab_inhouse_date ~ .fms-cal-trigger,
+#lab_testing_date ~ .fms-cal-trigger {
+  background-color: #fef2f2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+#lab_inhouse_date ~ .fms-cal-trigger .fms-cal-trigger-icon,
+#lab_testing_date ~ .fms-cal-trigger .fms-cal-trigger-icon {
+  color: #dc2626;
+}
+
+#lab_inhouse_date ~ .fms-cal-trigger:focus-visible,
+#lab_testing_date ~ .fms-cal-trigger:focus-visible {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 2.5px rgba(220, 38, 38, 0.18) !important;
+}
+
+#lab_inhouse_date ~ .fms-cal-trigger.has-value,
+#lab_testing_date ~ .fms-cal-trigger.has-value {
+  background-color: #ecfdf5;
+  border-color: #34d399;
+  color: #065f46;
+}
+
+#lab_inhouse_date ~ .fms-cal-trigger.has-value .fms-cal-trigger-icon,
+#lab_testing_date ~ .fms-cal-trigger.has-value .fms-cal-trigger-icon {
+  color: #059669;
+}
+
+#lab_inhouse_date ~ .fms-cal-trigger.has-value:focus-visible,
+#lab_testing_date ~ .fms-cal-trigger.has-value:focus-visible {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 2.5px rgba(5, 150, 105, 0.18) !important;
+}
+
+#lab_inhouse_date ~ .fms-cal-trigger.is-missing-field,
+#lab_testing_date ~ .fms-cal-trigger.is-missing-field {
+  border-color: #dc2626 !important;
+  background-color: #fee2e2 !important;
+  box-shadow: 0 0 0 2.5px rgba(220, 38, 38, 0.2) !important;
+}
+
+/* Compact report style (.date-field in my-report / my-lab-report) */
+.fms-cal-wrap.is-report-field .fms-cal-trigger {
+  height: 36px;
+  padding: 0 8px 0 9px;
+  background-color: #fbf6eb;
+  border: 1px solid #d5ddd8;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #7c8782;
+}
+
+.fms-cal-wrap.is-report-field .fms-cal-trigger.has-value {
+  color: #1a2420;
+}
+
+/* Compact filter style (.uc-date-input / .brand-date-input in report-eol) */
+.fms-cal-wrap.is-eol-filter .fms-cal-trigger {
+  height: 32px;
+  padding: 0 8px 0 9px;
+  background-color: #ffffff;
+  border: 1.5px solid #d1dbd5;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7c8782;
+}
+
+.fms-cal-wrap.is-eol-filter .fms-cal-trigger.has-value {
+  color: #1a2420;
+}
+
+.fms-cal-trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.fms-cal-trigger-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #0d5c3a;
+}
+
+.fms-cal-wrap.is-report-field .fms-cal-trigger-icon,
+.fms-cal-wrap.is-eol-filter .fms-cal-trigger-icon {
+  color: #1f2d27;
+}
+
+/* Flat Calendar Modal Overlay */
+.fms-cal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  background-color: rgba(15, 23, 20, 0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.fms-cal-backdrop.open {
+  display: flex;
+}
+
+.fms-cal-dialog {
+  width: 100%;
+  max-width: 328px;
+  background-color: #ffffff;
+  border: 1px solid #d6ded9;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(15, 23, 20, 0.18);
+  overflow: hidden;
+  font-family: inherit;
+  color: #1a2420;
+}
+
+/* Flat Header (Solid #0d5c3a, zero gradient) */
+.fms-cal-head {
+  background-color: #0d5c3a;
+  color: #ffffff;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fms-cal-head-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fms-cal-head-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #cce5d8;
+}
+
+.fms-cal-head-value {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.fms-cal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: #0a4a2e;
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fms-cal-close:active {
+  background-color: #073823;
+}
+
+/* Month & Year Navigation Bar */
+.fms-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px;
+  background-color: #f4f6f5;
+  border-bottom: 1px solid #e2e8e4;
+}
+
+.fms-cal-nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #d6ded9;
+  background-color: #ffffff;
+  color: #1a2420;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fms-cal-nav-btn:hover {
+  background-color: #e6f2ec;
+  border-color: #0d5c3a;
+  color: #0d5c3a;
+}
+
+.fms-cal-selects {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+}
+
+.fms-cal-select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #d6ded9;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #1a2420;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+
+.fms-cal-select:focus {
+  border-color: #0d5c3a;
+}
+
+/* Weekday Strip */
+.fms-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 10px 10px 4px;
+  text-align: center;
+}
+
+.fms-cal-weekdays span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64706a;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Day Grid */
+.fms-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 4px 10px 12px;
+}
+
+.fms-cal-day {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: #1a2420;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fms-cal-day:hover:not(:disabled):not(.is-selected) {
+  background-color: #e6f2ec;
+  color: #0d5c3a;
+}
+
+.fms-cal-day.is-outside {
+  color: #9ba5a0;
+  font-weight: 500;
+}
+
+.fms-cal-day.is-today:not(.is-selected) {
+  border-color: #0d5c3a;
+  background-color: #e6f2ec;
+  color: #0d5c3a;
+  font-weight: 700;
+}
+
+.fms-cal-day.is-selected {
+  background-color: #0d5c3a;
+  color: #ffffff;
+  border-color: #0d5c3a;
+  font-weight: 700;
+}
+
+.fms-cal-day:disabled {
+  color: #c5cdc9;
+  cursor: not-allowed;
+}
+
+/* Flat Footer Actions */
+.fms-cal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid #e2e8e4;
+  background-color: #f4f6f5;
+}
+
+.fms-cal-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #d6ded9;
+  background-color: #ffffff;
+  color: #1a2420;
+}
+
+.fms-cal-btn-clear {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.fms-cal-btn-clear:hover {
+  background-color: #fee2e2;
+}
+
+.fms-cal-btn-today {
+  background-color: #0d5c3a;
+  border-color: #0d5c3a;
+  color: #ffffff;
+}
+
+.fms-cal-btn-today:hover {
+  background-color: #09462b;
+}
+
+/* Helper for standalone calendar-clock icon */
+.fms-cal-clock-svg {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
