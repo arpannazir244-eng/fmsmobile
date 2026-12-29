@@ -964,6 +964,14 @@
 
     const access = getEffectiveAccess();
 
+    // Sync native FCM topic subscription for Maintenance Daily Pending Action notifications
+    try {
+      if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
+        const hasMaint = hasAccessForPolicy(access, PAGE_POLICIES['maintenance-daily-task.html']);
+        window.FMS_NATIVE.setMaintenanceTopic(Boolean(hasMaint));
+      }
+    } catch (e) {}
+
     // Decorate stage cards, side drawer links, report links, Warehouse switcher & nav items
     const candidates = document.querySelectorAll(
       '.stage-card, .side-item, #eolMyReportBtn, #labMyReportBtn, #mdtMyReportBtn, #segKpiBtn, #qlStoreReportBtn, #navCenterAiBtn, .nav-tab[data-view="reports"], .nav-tab[href="report.html"], .report-stage-card'
@@ -1007,6 +1015,14 @@
       if (!policy) return;
 
       const access = getEffectiveAccess();
+
+    // Sync native FCM topic subscription for Maintenance Daily Pending Action notifications
+    try {
+      if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
+        const hasMaint = hasAccessForPolicy(access, PAGE_POLICIES['maintenance-daily-task.html']);
+        window.FMS_NATIVE.setMaintenanceTopic(Boolean(hasMaint));
+      }
+    } catch (e) {}
       if (hasAccessForPolicy(access, policy)) return;
 
       // Block navigation or inline handlers BEFORE they run
@@ -1047,6 +1063,14 @@
     normToken,
     hasAccess: (policyOrKey) => {
       const access = getEffectiveAccess();
+
+    // Sync native FCM topic subscription for Maintenance Daily Pending Action notifications
+    try {
+      if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
+        const hasMaint = hasAccessForPolicy(access, PAGE_POLICIES['maintenance-daily-task.html']);
+        window.FMS_NATIVE.setMaintenanceTopic(Boolean(hasMaint));
+      }
+    } catch (e) {}
       if (typeof policyOrKey === 'string') {
         return hasAccessForPolicy(access, { keys: [policyOrKey], label: policyOrKey });
       }
@@ -1240,6 +1264,14 @@
       redirectToLogin(false);
     } else {
       const access = getEffectiveAccess();
+
+    // Sync native FCM topic subscription for Maintenance Daily Pending Action notifications
+    try {
+      if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
+        const hasMaint = hasAccessForPolicy(access, PAGE_POLICIES['maintenance-daily-task.html']);
+        window.FMS_NATIVE.setMaintenanceTopic(Boolean(hasMaint));
+      }
+    } catch (e) {}
       const state = readSyncAccessState(getUsername());
       if (pagePolicy) {
         if (state.known && !hasAccessForPolicy(access, pagePolicy)) {
