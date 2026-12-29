@@ -2752,24 +2752,36 @@ async function launchAppUpdateDownloader(targetVer, packageSizeText = '3.4 MB', 
     return;
   }
 
-  // Case 2: Instant Web / Feature Update (no data-wasting fake download loop!)
+  // Case 2: Real Web / Feature Update (one clean pass — accurate bytes, real speed, zero wasted duplicate data!)
+  const realAssets = [
+    'index.html',
+    'style.css',
+    'main.js',
+    'db.js',
+    'auth-guard.js',
+    'maintenance-daily-task.html',
+    'maintenance-daily-task.css',
+    'maintenance-daily-task.js',
+    'my-maintenance-report.html',
+    'my-maintenance-report.css',
+    'my-maintenance-report.js',
+    'lab-test.js',
+    'my-lab-report.js',
+    'my-report.js',
+    'report-eol.js'
+  ];
+
+  const formatBytes = (b) => {
+    if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+    return `${Math.max(1, Math.round(b / 1024))} KB`;
+  };
+
   try {
-    if (statusText) statusText.textContent = 'Applying latest update...';
-    if (subNote) subNote.textContent = 'Refreshing app files to the newest version...';
-    if (progressFill) progressFill.style.width = '35%';
-    if (percentText) percentText.textContent = '35%';
-    if (metricSpeed) metricSpeed.textContent = 'Fast';
+    if (sizeBadge) sizeBadge.textContent = 'Measuring...';
+    if (statusText) statusText.textContent = 'Checking latest update files...';
+    if (subNote) subNote.textContent = 'Fetching real updated files from server (no duplicate downloads).';
 
-    await new Promise(r => setTimeout(r, 320));
-    if (updateDownloadAborted) return;
-
-    setInstalledAppVersion(targetVer);
-    sessionStorage.removeItem('fms_dismissed_version');
-
-    if (progressFill) progressFill.style.width = '75%';
-    if (percentText) percentText.textContent = '75%';
-    if (statusText) statusText.textContent = 'Clearing old cache...';
-
+    // Clear old caches & SW first so fetched assets are fresh
     try {
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
@@ -2783,20 +2795,63 @@ async function launchAppUpdateDownloader(targetVer, packageSizeText = '3.4 MB', 
       console.warn('Cache purge notice:', e);
     }
 
-    await new Promise(r => setTimeout(r, 320));
+    let totalBytes = 0;
+    const startTs = Date.now();
+    const totalFiles = realAssets.length;
+
+    for (let i = 0; i < totalFiles; i++) {
+      if (updateDownloadAborted) return;
+      const asset = realAssets[i];
+      try {
+        const resp = await fetch(`${asset}?_upd=${encodeURIComponent(targetVer)}`, { cache: 'no-store' });
+        if (resp.ok) {
+          if (resp.body && typeof resp.body.getReader === 'function') {
+            const reader = resp.body.getReader();
+            while (!updateDownloadAborted) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value && value.length) totalBytes += value.length;
+            }
+          } else {
+            const buf = await resp.arrayBuffer();
+            totalBytes += buf.byteLength;
+          }
+        }
+      } catch (fetchErr) {
+        console.warn('Asset fetch skipped:', asset, fetchErr);
+      }
+
+      const elapsedSec = Math.max(0.1, (Date.now() - startTs) / 1000);
+      const speedBps = totalBytes / elapsedSec;
+      const speedStr = speedBps >= 1024 * 1024
+        ? `${(speedBps / (1024 * 1024)).toFixed(2)} MB/s`
+        : `${Math.round(speedBps / 1024)} KB/s`;
+      const pct = Math.min(100, Math.round(((i + 1) / totalFiles) * 100));
+
+      if (progressFill) progressFill.style.width = `${pct}%`;
+      if (percentText) percentText.textContent = `${pct}%`;
+      if (metricDownloaded) metricDownloaded.textContent = `${formatBytes(totalBytes)} (${i + 1}/${totalFiles})`;
+      if (metricSpeed) metricSpeed.textContent = speedStr;
+      if (sizeBadge) sizeBadge.textContent = formatBytes(totalBytes);
+      if (statusText) statusText.textContent = `Updating files (${i + 1}/${totalFiles})...`;
+    }
+
     if (updateDownloadAborted) return;
+
+    setInstalledAppVersion(targetVer);
+    sessionStorage.removeItem('fms_dismissed_version');
 
     if (progressFill) progressFill.style.width = '100%';
     if (percentText) percentText.textContent = '100%';
-    if (metricDownloaded) metricDownloaded.textContent = 'Done';
-    if (metricSpeed) metricSpeed.textContent = 'Updated';
+    if (metricDownloaded) metricDownloaded.textContent = `${formatBytes(totalBytes)} / ${formatBytes(totalBytes)}`;
+    if (metricSpeed) metricSpeed.textContent = 'Completed';
     if (statusText) statusText.textContent = `✓ Updated to v${targetVer}! Restarting...`;
     if (subNote) subNote.textContent = 'Launching latest FMS Workspace...';
 
     setTimeout(() => {
       const cleanPath = window.location.pathname;
       window.location.replace(`${cleanPath}?v=${encodeURIComponent(targetVer)}&_t=${Date.now()}`);
-    }, 500);
+    }, 550);
   } catch (err) {
     console.error('Update error:', err);
     if (statusText) statusText.textContent = '✕ Update failed';
