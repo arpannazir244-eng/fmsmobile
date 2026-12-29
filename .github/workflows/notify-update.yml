@@ -79,8 +79,9 @@ jobs:
                       }
                   },
                   "data": {
-                      "url": "https://arpannazir244-eng.github.io/fmsmobile/index.html?openUpdate=1",
-                      "version": version
+                      "url": f"https://arpannazir244-eng.github.io/fmsmobile/index.html?openUpdate=1&targetVer={version}",
+                      "version": version,
+                      "targetVer": version
                   }
               }
           }
