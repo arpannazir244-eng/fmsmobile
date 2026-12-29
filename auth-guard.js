@@ -969,6 +969,9 @@
       if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
         const hasMaint = hasAccessForPolicy(access, PAGE_POLICIES['maintenance-daily-task.html']);
         window.FMS_NATIVE.setMaintenanceTopic(Boolean(hasMaint));
+        if (typeof window.FMS_NATIVE.setUserTopic === 'function') {
+          window.FMS_NATIVE.setUserTopic(getUsername(), Boolean(hasMaint));
+        }
       }
     } catch (e) {}
 
@@ -1021,6 +1024,9 @@
       if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
         const hasMaint = hasAccessForPolicy(access, PAGE_POLICIES['maintenance-daily-task.html']);
         window.FMS_NATIVE.setMaintenanceTopic(Boolean(hasMaint));
+        if (typeof window.FMS_NATIVE.setUserTopic === 'function') {
+          window.FMS_NATIVE.setUserTopic(getUsername(), Boolean(hasMaint));
+        }
       }
     } catch (e) {}
       if (hasAccessForPolicy(access, policy)) return;
@@ -1047,6 +1053,14 @@
       if (!window.confirm('Are you sure you want to sign out?')) return false;
     }
     try {
+      if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setUserTopic === 'function') {
+        window.FMS_NATIVE.setUserTopic('', false);
+      }
+      if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
+        window.FMS_NATIVE.setMaintenanceTopic(false);
+      }
+    } catch (e) {}
+    try {
       localStorage.removeItem(AUTH_KEY);
       localStorage.removeItem(USER_KEY);
       localStorage.removeItem(USER_ACCESS_KEY);
@@ -1069,6 +1083,9 @@
       if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
         const hasMaint = hasAccessForPolicy(access, PAGE_POLICIES['maintenance-daily-task.html']);
         window.FMS_NATIVE.setMaintenanceTopic(Boolean(hasMaint));
+        if (typeof window.FMS_NATIVE.setUserTopic === 'function') {
+          window.FMS_NATIVE.setUserTopic(getUsername(), Boolean(hasMaint));
+        }
       }
     } catch (e) {}
       if (typeof policyOrKey === 'string') {
@@ -1270,6 +1287,9 @@
       if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setMaintenanceTopic === 'function') {
         const hasMaint = hasAccessForPolicy(access, PAGE_POLICIES['maintenance-daily-task.html']);
         window.FMS_NATIVE.setMaintenanceTopic(Boolean(hasMaint));
+        if (typeof window.FMS_NATIVE.setUserTopic === 'function') {
+          window.FMS_NATIVE.setUserTopic(getUsername(), Boolean(hasMaint));
+        }
       }
     } catch (e) {}
       const state = readSyncAccessState(getUsername());
