@@ -132,18 +132,52 @@ jobs:
           print("Icons & splash generated cleanly.")
           PY
 
-      - name: Configure Android permissions, version & theme
+      - name: Configure Android permissions, Firebase FCM, version & theme
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           python3 - <<'PY'
           import os, re
 
-          # 1. Bump versionCode / versionName in android/app/build.gradle
+          # 0. Write google-services.json from GitHub Secret (never committed to repo)
+          gs_json = os.environ.get("GOOGLE_SERVICES_JSON", "").strip()
+          has_fcm = False
+          if gs_json:
+              with open("android/app/google-services.json", "w", encoding="utf-8") as f:
+                  f.write(gs_json)
+              has_fcm = True
+              print("google-services.json configured from GitHub Secret.")
+          else:
+              print("WARNING: GOOGLE_SERVICES_JSON secret not set — building without FCM.")
+
+          # 1. Bump versionCode / versionName & wire Firebase Messaging in Gradle
+          root_gradle = "android/build.gradle"
+          if has_fcm and os.path.exists(root_gradle):
+              with open(root_gradle, "r", encoding="utf-8") as f:
+                  rg = f.read()
+              if "com.google.gms:google-services" not in rg:
+                  rg = rg.replace(
+                      "dependencies {",
+                      "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'",
+                      1
+                  )
+                  with open(root_gradle, "w", encoding="utf-8") as f:
+                      f.write(rg)
+
           gradle_path = "android/app/build.gradle"
           if os.path.exists(gradle_path):
               with open(gradle_path, "r", encoding="utf-8") as f:
                   g = f.read()
-              g = re.sub(r'versionCode\s+\d+', 'versionCode 2', g, count=1)
+              g = re.sub(r'versionCode\s+\d+', 'versionCode 3', g, count=1)
               g = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.4.4"', g, count=1)
+              if has_fcm and "firebase-messaging" not in g:
+                  g = g.replace(
+                      "dependencies {",
+                      "dependencies {\n    implementation platform('com.google.firebase:firebase-bom:33.5.1')\n    implementation 'com.google.firebase:firebase-messaging'",
+                      1
+                  )
+              if has_fcm and "com.google.gms.google-services" not in g:
+                  g = g + "\napply plugin: 'com.google.gms.google-services'\n"
               with open(gradle_path, "w", encoding="utf-8") as f:
                   f.write(g)
 
@@ -195,6 +229,21 @@ jobs:
                   '            android:exported="false" />\n'
               )
               content = content.replace('</application>', svc_xml + '    </application>')
+
+          if 'FmsFirebaseMessagingService' not in content:
+              fcm_xml = (
+                  '\n        <service\n'
+                  '            android:name=".FmsFirebaseMessagingService"\n'
+                  '            android:exported="false">\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="com.google.firebase.MESSAGING_EVENT" />\n'
+                  '            </intent-filter>\n'
+                  '        </service>\n'
+                  '        <meta-data\n'
+                  '            android:name="com.google.firebase.messaging.default_notification_channel_id"\n'
+                  '            android:value="fms_updates" />\n'
+              )
+              content = content.replace('</application>', fcm_xml + '    </application>')
 
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(content)
@@ -349,7 +398,7 @@ jobs:
                       boolean hasNewApk = remoteApkVer > installedApk && remoteApkVer > notifiedApk;
                       boolean hasNewWeb = !installedWeb.isEmpty()
                               && isVersionNewer(remoteVer, installedWeb)
-                              && isVersionNewer(remoteVer, notifiedWeb);
+                              && (notifiedWeb.isEmpty() || isVersionNewer(remoteVer, notifiedWeb));
 
                       if (!hasNewApk && !hasNewWeb) {
                           if (installedWeb.isEmpty()) {
@@ -405,6 +454,89 @@ jobs:
           }
           JAVA
 
+          cat <<'JAVA' > "$PKG_DIR/FmsFirebaseMessagingService.java"
+          package com.triotrend.fmsmobile;
+
+          import android.Manifest;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.graphics.BitmapFactory;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.content.ContextCompat;
+          import com.google.firebase.messaging.FirebaseMessagingService;
+          import com.google.firebase.messaging.RemoteMessage;
+          import java.util.Map;
+
+          public class FmsFirebaseMessagingService extends FirebaseMessagingService {
+              @Override
+              public void onNewToken(String token) {
+                  super.onNewToken(token);
+              }
+
+              @Override
+              public void onMessageReceived(RemoteMessage remoteMessage) {
+                  super.onMessageReceived(remoteMessage);
+
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                              != PackageManager.PERMISSION_GRANTED) {
+                          return;
+                      }
+                  }
+
+                  Map<String, String> data = remoteMessage.getData();
+                  String title = "FMS Mobile";
+                  String body = "You have a new notification.";
+                  String targetUrl = "https://arpannazir244-eng.github.io/fmsmobile/index.html";
+
+                  if (remoteMessage.getNotification() != null) {
+                      if (remoteMessage.getNotification().getTitle() != null) {
+                          title = remoteMessage.getNotification().getTitle();
+                      }
+                      if (remoteMessage.getNotification().getBody() != null) {
+                          body = remoteMessage.getNotification().getBody();
+                      }
+                  }
+                  if (data != null) {
+                      if (data.containsKey("title") && !data.get("title").isEmpty()) title = data.get("title");
+                      if (data.containsKey("body") && !data.get("body").isEmpty()) body = data.get("body");
+                      if (data.containsKey("url") && !data.get("url").isEmpty()) targetUrl = data.get("url");
+                  }
+
+                  UpdateCheckJobService.ensureChannel(this);
+
+                  Intent tapIntent = new Intent(this, MainActivity.class);
+                  tapIntent.putExtra("target_url", targetUrl);
+                  tapIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
+                  int notifId = (int) (System.currentTimeMillis() & 0x7FFFFFFF);
+                  PendingIntent pi = PendingIntent.getActivity(
+                          this,
+                          notifId,
+                          tapIntent,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                  );
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(this, UpdateCheckJobService.CHANNEL_ID)
+                          .setSmallIcon(getApplicationInfo().icon)
+                          .setLargeIcon(BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon))
+                          .setContentTitle(title)
+                          .setContentText(body)
+                          .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                          .setPriority(NotificationCompat.PRIORITY_HIGH)
+                          .setAutoCancel(true)
+                          .setContentIntent(pi);
+
+                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm != null) nm.notify(notifId, builder.build());
+              }
+          }
+          JAVA
+
           cat <<'JAVA' > "$PKG_DIR/MainActivity.java"
           package com.triotrend.fmsmobile;
 
@@ -430,6 +562,7 @@ jobs:
           import androidx.core.content.ContextCompat;
           import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
+          import com.google.firebase.messaging.FirebaseMessaging;
           import java.io.File;
           import java.io.FileOutputStream;
           import java.io.InputStream;
@@ -450,6 +583,9 @@ jobs:
                   requestNotificationPermissionIfNeeded();
                   schedulePeriodicUpdateCheck();
                   UpdateCheckJobService.ensureChannel(this);
+                  try {
+                      FirebaseMessaging.getInstance().subscribeToTopic("fms_all_users");
+                  } catch (Exception ignored) {}
 
                   // Register JavaScript bridge for real version & APK updates
                   if (getBridge() != null && getBridge().getWebView() != null) {
@@ -516,8 +652,11 @@ jobs:
               }
 
               private void handleLaunchIntent(Intent intent) {
-                  if (intent != null && intent.hasExtra("target_url")) {
+                  if (intent == null) return;
+                  if (intent.hasExtra("target_url")) {
                       pendingTargetUrl = intent.getStringExtra("target_url");
+                  } else if (intent.hasExtra("url")) {
+                      pendingTargetUrl = intent.getStringExtra("url");
                   }
               }
 
@@ -688,6 +827,17 @@ jobs:
                   @JavascriptInterface
                   public void checkForUpdateNow() {
                       new Thread(() -> UpdateCheckJobService.checkAndNotify(getApplicationContext())).start();
+                  }
+
+                  @JavascriptInterface
+                  public void setMaintenanceTopic(boolean enabled) {
+                      try {
+                          if (enabled) {
+                              FirebaseMessaging.getInstance().subscribeToTopic("fms_maintenance");
+                          } else {
+                              FirebaseMessaging.getInstance().unsubscribeFromTopic("fms_maintenance");
+                          }
+                      } catch (Exception ignored) {}
                   }
               }
           }
