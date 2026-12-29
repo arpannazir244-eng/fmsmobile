@@ -2442,8 +2442,9 @@ function isVersionNewer(remoteVer, localVer) {
 }
 
 function initAppUpdateEngine() {
-  // Handle redirect-confirmed version (?installedVer=...) and notification tap (?openUpdate=1)
+  // Handle redirect-confirmed version (?installedVer=...) and notification tap (?openUpdate=1&targetVer=...)
   let openedFromNotification = false;
+  let notifTargetVer = '';
   try {
     const params = new URLSearchParams(window.location.search || '');
     const confirmedVer = params.get('installedVer');
@@ -2458,7 +2459,10 @@ function initAppUpdateEngine() {
     }
     if (params.get('openUpdate') === '1') {
       openedFromNotification = true;
+      notifTargetVer = String(params.get('targetVer') || params.get('version') || '').trim().replace(/^v/i, '');
       params.delete('openUpdate');
+      params.delete('targetVer');
+      params.delete('version');
       const nextQs = params.toString();
       history.replaceState(null, '', window.location.pathname + (nextQs ? '?' + nextQs : '') + (window.location.hash || ''));
     }
@@ -2491,7 +2495,7 @@ function initAppUpdateEngine() {
 
   if (openedFromNotification) {
     sessionStorage.removeItem('fms_dismissed_version');
-    setTimeout(() => openUpdateFromNotification(), 350);
+    setTimeout(() => openUpdateFromNotification(notifTargetVer), 300);
   } else {
     setTimeout(() => checkForAppUpdates(true), 2000);
   }
@@ -2500,22 +2504,51 @@ function initAppUpdateEngine() {
   setInterval(() => checkForAppUpdates(true), 120000);
 }
 
-async function openUpdateFromNotification() {
+async function fetchLatestVersionJson() {
+  // Check raw.githubusercontent.com first (instant commit reflection, no Pages CDN delay!)
+  // then fall back to local version.json
+  const urls = [
+    'https://raw.githubusercontent.com/arpannazir244-eng/fmsmobile/main/version.json?_t=' + Date.now(),
+    'version.json?_t=' + Date.now()
+  ];
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+      const res = await fetch(urls[i], { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      if (timer) clearTimeout(timer);
+      if (res.ok) {
+        const json = await res.json();
+        if (json && json.version) return json;
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function openUpdateFromNotification(notifTargetVer = '') {
   try {
-    const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = await res.json();
-    const remoteVer = data && data.version ? String(data.version).trim().replace(/^v/i, '') : null;
+    const cleanNotifVer = String(notifTargetVer || '').trim().replace(/^v/i, '');
+    const data = await fetchLatestVersionJson();
+    const fetchedVer = data && data.version ? String(data.version).trim().replace(/^v/i, '') : '';
+
+    // Always prefer the highest version between the Notification payload and version.json
+    // so stale CDN cache can NEVER falsely say "Already up to date" when a newer notification arrived!
+    let remoteVer = fetchedVer || cleanNotifVer;
+    if (cleanNotifVer && (!fetchedVer || isVersionNewer(cleanNotifVer, fetchedVer))) {
+      remoteVer = cleanNotifVer;
+    }
     if (!remoteVer) return;
+
     const localVer = getInstalledAppVersion();
-    const remoteApkVer = Number(data.apkVersion) || 0;
+    const remoteApkVer = data ? (Number(data.apkVersion) || 0) : 0;
     const localApkVer = getNativeApkVersionCode();
     pendingUpdateVersion = remoteVer;
     pendingUpdateApkVersion = remoteApkVer;
-    pendingUpdateApkUrl = data.apkUrl ? String(data.apkUrl).trim() : '';
+    pendingUpdateApkUrl = data && data.apkUrl ? String(data.apkUrl).trim() : '';
     pendingUpdateIsNativeApk = Boolean(localApkVer > 0 && remoteApkVer > localApkVer && pendingUpdateApkUrl);
-    if (data.size) pendingUpdateSize = String(data.size).trim();
-    if (data.notes) pendingUpdateNotes = String(data.notes).trim();
+    if (data && data.size) pendingUpdateSize = String(data.size).trim();
+    if (data && data.notes) pendingUpdateNotes = String(data.notes).trim();
 
     if (!pendingUpdateIsNativeApk && !isVersionNewer(remoteVer, localVer)) {
       syncVersionBadgesUI(localVer);
@@ -2547,10 +2580,9 @@ async function handleManualUpdateCheck() {
   showToast('Checking for updates...');
 
   try {
-    const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    const remoteVer = data && data.version ? String(data.version).trim() : null;
+    const data = await fetchLatestVersionJson();
+    if (!data) throw new Error('Could not reach version server');
+    const remoteVer = data && data.version ? String(data.version).trim().replace(/^v/i, '') : null;
 
     const remoteApkVer = Number(data.apkVersion) || 0;
     const localApkVer = getNativeApkVersionCode();
@@ -2640,10 +2672,9 @@ async function checkForAppUpdates(silent = true) {
     return handleManualUpdateCheck();
   }
   try {
-    const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = await res.json();
-    const remoteVer = data && data.version ? String(data.version).trim() : null;
+    const data = await fetchLatestVersionJson();
+    if (!data) return;
+    const remoteVer = data && data.version ? String(data.version).trim().replace(/^v/i, '') : null;
     const localVer = getInstalledAppVersion();
 
     const remoteApkVer = Number(data.apkVersion) || 0;
