@@ -1,0 +1,101 @@
+name: Send Update Push Notification (FCM)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'version.json'
+  workflow_dispatch:
+
+jobs:
+  send-fcm-update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Google Auth & Requests
+        run: python3 -m pip install --quiet google-auth requests
+
+      - name: Send FCM Push to all FMS Mobile users
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          import requests
+          from google.oauth2 import service_account
+          import google.auth.transport.requests
+
+          sa_raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
+          if not sa_raw:
+              print("ERROR: FIREBASE_SERVICE_ACCOUNT secret is not set!")
+              sys.exit(1)
+
+          sa_info = json.loads(sa_raw)
+          project_id = sa_info.get("project_id", "").strip()
+          if not project_id:
+              print("ERROR: project_id missing in FIREBASE_SERVICE_ACCOUNT!")
+              sys.exit(1)
+
+          with open("version.json", "r", encoding="utf-8") as f:
+              ver_data = json.load(f)
+
+          version = str(ver_data.get("version", "")).strip()
+          notes = str(ver_data.get("notes", "Tap to open FMS Mobile and install the latest update.")).strip()
+          if not version:
+              print("No version found in version.json — skipping.")
+              sys.exit(0)
+
+          if len(notes) > 160:
+              notes = notes[:157] + "..."
+
+          creds = service_account.Credentials.from_service_account_info(
+              sa_info,
+              scopes=["https://www.googleapis.com/auth/firebase.messaging"]
+          )
+          creds.refresh(google.auth.transport.requests.Request())
+
+          endpoint = f"https://fcm.googleapis.com/v1/projects/{project_id}/messages:send"
+          payload = {
+              "message": {
+                  "topic": "fms_all_users",
+                  "notification": {
+                      "title": f"FMS Mobile Update Available (v{version})",
+                      "body": notes
+                  },
+                  "android": {
+                      "priority": "HIGH",
+                      "notification": {
+                          "channel_id": "fms_updates",
+                          "sound": "default"
+                      }
+                  },
+                  "data": {
+                      "url": "https://arpannazir244-eng.github.io/fmsmobile/index.html?openUpdate=1",
+                      "version": version
+                  }
+              }
+          }
+
+          resp = requests.post(
+              endpoint,
+              headers={
+                  "Authorization": f"Bearer {creds.token}",
+                  "Content-Type": "application/json"
+              },
+              json=payload,
+              timeout=20
+          )
+          print(f"FCM Status: {resp.status_code}")
+          print(resp.text)
+          if resp.status_code >= 300:
+              sys.exit(1)
+          PY
