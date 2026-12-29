@@ -2376,9 +2376,21 @@ window.addEventListener('online', () => {
 // ==========================================
 const CURRENT_APP_VERSION = '1.1.9';
 let pendingUpdateVersion = null;
-let pendingUpdateSize = '12.3 MB';
-let pendingUpdateNotes = 'Updated Home page with luxury leather goods hero banner, QC Overview donut chart, Today Activity, Production Status, and Quick Links';
+let pendingUpdateApkVersion = 0;
+let pendingUpdateApkUrl = '';
+let pendingUpdateIsNativeApk = false;
+let pendingUpdateSize = '3.4 MB';
+let pendingUpdateNotes = 'Latest improvements and bug fixes';
 let updateDownloadAborted = false;
+
+function getNativeApkVersionCode() {
+  try {
+    if (window.FMS_NATIVE && typeof window.FMS_NATIVE.getApkVersionCode === 'function') {
+      return Number(window.FMS_NATIVE.getApkVersionCode()) || 0;
+    }
+  } catch (e) {}
+  return 0;
+}
 
 function getInstalledAppVersion() {
   const saved = localStorage.getItem('fms_installed_version');
@@ -2389,7 +2401,13 @@ function getInstalledAppVersion() {
 
 function setInstalledAppVersion(ver) {
   if (ver && String(ver).trim()) {
-    localStorage.setItem('fms_installed_version', String(ver).trim());
+    const clean = String(ver).trim();
+    localStorage.setItem('fms_installed_version', clean);
+    try {
+      if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setInstalledWebVersion === 'function') {
+        window.FMS_NATIVE.setInstalledWebVersion(clean);
+      }
+    } catch (e) {}
   }
 }
 
@@ -2414,8 +2432,16 @@ function isVersionNewer(remoteVer, localVer) {
 }
 
 function initAppUpdateEngine() {
+  const localVer = getInstalledAppVersion();
   const drawerAppVersion = document.getElementById('drawerAppVersion');
-  if (drawerAppVersion) drawerAppVersion.textContent = getInstalledAppVersion();
+  if (drawerAppVersion) drawerAppVersion.textContent = localVer;
+
+  // Keep native Android background updater synced with current web version
+  try {
+    if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setInstalledWebVersion === 'function') {
+      window.FMS_NATIVE.setInstalledWebVersion(localVer);
+    }
+  } catch (e) {}
 
   const aubUpdateBtn = document.getElementById('aubUpdateBtn');
   if (aubUpdateBtn) {
@@ -2432,11 +2458,49 @@ function initAppUpdateEngine() {
     drawerUpdateBtn.onclick = handleManualUpdateCheck;
   }
 
-  // Check immediately on launch
-  setTimeout(() => checkForAppUpdates(true), 2000);
+  // If opened directly by tapping an Android Update Notification (?openUpdate=1), open Update screen immediately!
+  let openedFromNotification = false;
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    if (params.get('openUpdate') === '1') {
+      openedFromNotification = true;
+      params.delete('openUpdate');
+      const nextQs = params.toString();
+      history.replaceState(null, '', window.location.pathname + (nextQs ? '?' + nextQs : '') + (window.location.hash || ''));
+    }
+  } catch (e) {}
+
+  if (openedFromNotification) {
+    sessionStorage.removeItem('fms_dismissed_version');
+    setTimeout(() => openUpdateFromNotification(), 350);
+  } else {
+    setTimeout(() => checkForAppUpdates(true), 2000);
+  }
 
   // Periodically check every 2 minutes while app is running
   setInterval(() => checkForAppUpdates(true), 120000);
+}
+
+async function openUpdateFromNotification() {
+  try {
+    const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const remoteVer = data && data.version ? String(data.version).trim() : null;
+    if (!remoteVer) return;
+    const remoteApkVer = Number(data.apkVersion) || 0;
+    const localApkVer = getNativeApkVersionCode();
+    pendingUpdateVersion = remoteVer;
+    pendingUpdateApkVersion = remoteApkVer;
+    pendingUpdateApkUrl = data.apkUrl ? String(data.apkUrl).trim() : '';
+    pendingUpdateIsNativeApk = Boolean(localApkVer > 0 && remoteApkVer > localApkVer && pendingUpdateApkUrl);
+    if (data.size) pendingUpdateSize = String(data.size).trim();
+    if (data.notes) pendingUpdateNotes = String(data.notes).trim();
+    showAppUpdateBanner(remoteVer);
+    launchAppUpdateDownloader(remoteVer, pendingUpdateSize, pendingUpdateNotes);
+  } catch (err) {
+    console.warn('Notification update launch failed:', err);
+  }
 }
 
 async function handleManualUpdateCheck() {
@@ -2460,11 +2524,19 @@ async function handleManualUpdateCheck() {
     const data = await res.json();
     const remoteVer = data && data.version ? String(data.version).trim() : null;
 
+    const remoteApkVer = Number(data.apkVersion) || 0;
+    const localApkVer = getNativeApkVersionCode();
+    const remoteApkUrl = data.apkUrl ? String(data.apkUrl).trim() : '';
+    const hasNativeApkUpdate = Boolean(localApkVer > 0 && remoteApkVer > localApkVer && remoteApkUrl);
+
     if (!remoteVer) throw new Error('No version in response');
+    pendingUpdateApkVersion = remoteApkVer;
+    pendingUpdateApkUrl = remoteApkUrl;
+    pendingUpdateIsNativeApk = hasNativeApkUpdate;
     if (data.size) pendingUpdateSize = String(data.size).trim();
     if (data.notes) pendingUpdateNotes = String(data.notes).trim();
 
-    const hasNewUpdate = isVersionNewer(remoteVer, localVer) && isVersionNewer(remoteVer, CURRENT_APP_VERSION);
+    const hasNewUpdate = hasNativeApkUpdate || (isVersionNewer(remoteVer, localVer) && isVersionNewer(remoteVer, CURRENT_APP_VERSION));
 
     if (hasNewUpdate) {
       pendingUpdateVersion = remoteVer;
@@ -2546,13 +2618,20 @@ async function checkForAppUpdates(silent = true) {
     const remoteVer = data && data.version ? String(data.version).trim() : null;
     const localVer = getInstalledAppVersion();
 
+    const remoteApkVer = Number(data.apkVersion) || 0;
+    const localApkVer = getNativeApkVersionCode();
+    const remoteApkUrl = data.apkUrl ? String(data.apkUrl).trim() : '';
+    const hasNativeApkUpdate = Boolean(localApkVer > 0 && remoteApkVer > localApkVer && remoteApkUrl);
+
     if (!remoteVer) return;
+    pendingUpdateApkVersion = remoteApkVer;
+    pendingUpdateApkUrl = remoteApkUrl;
+    pendingUpdateIsNativeApk = hasNativeApkUpdate;
     if (data.size) pendingUpdateSize = String(data.size).trim();
     if (data.notes) pendingUpdateNotes = String(data.notes).trim();
 
-    // Only show banner if remote version is strictly newer than installed version
-    // AND strictly newer than base code version
-    const hasNewUpdate = isVersionNewer(remoteVer, localVer) && isVersionNewer(remoteVer, CURRENT_APP_VERSION);
+    // Show banner if native APK update OR newer web version is available
+    const hasNewUpdate = hasNativeApkUpdate || (isVersionNewer(remoteVer, localVer) && isVersionNewer(remoteVer, CURRENT_APP_VERSION));
 
     if (hasNewUpdate) {
       // If user previously dismissed this version during current session, don't nag silently
@@ -2606,8 +2685,8 @@ function applyAppUpdate(skipDownloader = false) {
   launchAppUpdateDownloader(targetVer, pendingUpdateSize, pendingUpdateNotes);
 }
 
-// OTA Live Download Engine with Real Network Consumption
-async function launchAppUpdateDownloader(targetVer, packageSizeText = '12.3 MB', notesText = '') {
+// Real Update Engine (Native APK Installer when apkVersion increased, fast live refresh for web updates)
+async function launchAppUpdateDownloader(targetVer, packageSizeText = '3.4 MB', notesText = '') {
   const overlay = document.getElementById('updateModalOverlay');
   if (!overlay) {
     return applyAppUpdateDirect(targetVer);
@@ -2625,145 +2704,72 @@ async function launchAppUpdateDownloader(targetVer, packageSizeText = '12.3 MB',
   const closeBtn = document.getElementById('umcCloseBtn');
   const subNote = document.getElementById('umcSubNote');
 
-  // Parse target size in MB
-  let targetMb = 12.3;
-  const match = String(packageSizeText || '12.3').match(/([\d\.]+)/);
-  if (match) targetMb = parseFloat(match[1]) || 12.3;
-  const targetBytes = Math.round(targetMb * 1024 * 1024);
-
-  // Set card contents
   if (verBadge) verBadge.textContent = `v${targetVer}`;
-  if (sizeBadge) sizeBadge.textContent = `${targetMb.toFixed(1)} MB`;
+  if (sizeBadge) sizeBadge.textContent = pendingUpdateIsNativeApk ? (packageSizeText || 'APK Update') : 'Instant';
   if (notesList && notesText) {
     notesList.innerHTML = notesText.split(',').map(n => `<li>${n.trim()}</li>`).join('');
   }
-  if (statusText) statusText.textContent = 'Connecting to GitHub server...';
-  if (percentText) percentText.textContent = '0%';
   if (progressFill) progressFill.style.width = '0%';
-  if (metricDownloaded) metricDownloaded.textContent = `0.0 MB / ${targetMb.toFixed(1)} MB`;
-  if (metricSpeed) metricSpeed.textContent = '0.0 KB/s';
+  if (percentText) percentText.textContent = '0%';
+  if (metricDownloaded) metricDownloaded.textContent = pendingUpdateIsNativeApk ? 'App Update' : 'Live Sync';
+  if (metricSpeed) metricSpeed.textContent = 'Ready';
   if (startBtn) startBtn.style.display = 'none';
-  if (subNote) subNote.textContent = 'Downloading update package using mobile internet...';
 
-  // Display the modal card
   overlay.style.display = 'flex';
   updateDownloadAborted = false;
 
-  // Wire close/cancel button
   if (closeBtn) {
     closeBtn.onclick = () => {
-      if (confirm('Cancel download and keep current version?')) {
-        updateDownloadAborted = true;
-        overlay.style.display = 'none';
-        showToast('Update cancelled');
-      }
+      updateDownloadAborted = true;
+      overlay.style.display = 'none';
+      showToast('Update dismissed');
     };
   }
 
-  // Real Network Streaming Engine:
-  // Fetches actual bundle files from the repo repeatedly to consume real mobile network data
-  const streamAssets = [
-    'xlsx.full.min.js',
-    'FMS-Mobile.apk',
-    'jspdf.umd.min.js',
-    'main.js',
-    'style.css',
-    'index.html',
-    'jspdf.plugin.autotable.min.js',
-    'db.js'
-  ];
-
-  let totalReceivedBytes = 0;
-  let lastCalcTime = Date.now();
-  let lastCalcBytes = 0;
-  let currentSpeedStr = '0.0 KB/s';
-  let chunkCycle = 0;
-
-  try {
-    await new Promise(r => setTimeout(r, 400));
-    if (statusText) statusText.textContent = 'Downloading update package...';
-
-    // Loop until we have genuinely downloaded ~targetBytes from the network
-    while (totalReceivedBytes < targetBytes && !updateDownloadAborted) {
-      const currentAsset = streamAssets[chunkCycle % streamAssets.length];
-      chunkCycle++;
-
-      try {
-        const fetchUrl = `${currentAsset}?_ota=${Date.now()}&p=${chunkCycle}`;
-        const resp = await fetch(fetchUrl, { cache: 'no-store' });
-
-        if (resp.ok && resp.body) {
-          const reader = resp.body.getReader();
-          while (!updateDownloadAborted) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value && value.length) {
-              totalReceivedBytes += value.length;
-
-              const now = Date.now();
-              const elapsed = now - lastCalcTime;
-              if (elapsed >= 200) {
-                const bytesDelta = totalReceivedBytes - lastCalcBytes;
-                const bytesPerSec = (bytesDelta / elapsed) * 1000;
-                if (bytesPerSec >= 1024 * 1024) {
-                  currentSpeedStr = `${(bytesPerSec / (1024 * 1024)).toFixed(1)} MB/s`;
-                } else {
-                  currentSpeedStr = `${Math.round(bytesPerSec / 1024)} KB/s`;
-                }
-                lastCalcTime = now;
-                lastCalcBytes = totalReceivedBytes;
-              }
-
-              // Update progress metrics
-              const clampedBytes = Math.min(totalReceivedBytes, targetBytes);
-              const percent = Math.min(100, Math.floor((clampedBytes / targetBytes) * 100));
-              const currentMb = (clampedBytes / (1024 * 1024)).toFixed(1);
-
-              if (progressFill) progressFill.style.width = `${percent}%`;
-              if (percentText) percentText.textContent = `${percent}%`;
-              if (metricDownloaded) metricDownloaded.textContent = `${currentMb} MB / ${targetMb.toFixed(1)} MB`;
-              if (metricSpeed) metricSpeed.textContent = currentSpeedStr;
-              if (statusText) statusText.textContent = `Downloading update package (${percent}%)...`;
-            }
-
-            if (totalReceivedBytes >= targetBytes) {
-              try { await reader.cancel(); } catch (e) { }
-              break;
-            }
-          }
-        } else {
-          // Fallback increment if a file 404s
-          await new Promise(r => setTimeout(r, 150));
-          totalReceivedBytes += 150000;
+  // Case 1: Real Native APK Update inside Capacitor Android App
+  if (pendingUpdateIsNativeApk && window.FMS_NATIVE && typeof window.FMS_NATIVE.downloadAndInstallApk === 'function' && pendingUpdateApkUrl) {
+    if (statusText) statusText.textContent = 'New app update ready to install';
+    if (subNote) subNote.textContent = 'Tap below to download & install the latest FMS Mobile APK.';
+    if (startBtn) {
+      startBtn.style.display = 'block';
+      startBtn.innerHTML = `<span>Download &amp; Install v${targetVer}</span>`;
+      startBtn.onclick = () => {
+        if (statusText) statusText.textContent = 'Downloading APK in notification bar...';
+        if (progressFill) progressFill.style.width = '35%';
+        if (percentText) percentText.textContent = 'Downloading';
+        if (metricSpeed) metricSpeed.textContent = 'Native';
+        if (subNote) subNote.textContent = 'Android Installer will open automatically when finished.';
+        startBtn.style.display = 'none';
+        try {
+          window.FMS_NATIVE.downloadAndInstallApk(pendingUpdateApkUrl, String(targetVer));
+          showToast('Downloading update...');
+        } catch (err) {
+          if (statusText) statusText.textContent = 'Could not start APK download';
+          if (startBtn) startBtn.style.display = 'block';
         }
-      } catch (streamErr) {
-        console.warn('Chunk stream notice:', streamErr);
-        await new Promise(r => setTimeout(r, 150));
-        totalReceivedBytes += 150000;
-      }
+      };
     }
+    return;
+  }
 
+  // Case 2: Instant Web / Feature Update (no data-wasting fake download loop!)
+  try {
+    if (statusText) statusText.textContent = 'Applying latest update...';
+    if (subNote) subNote.textContent = 'Refreshing app files to the newest version...';
+    if (progressFill) progressFill.style.width = '35%';
+    if (percentText) percentText.textContent = '35%';
+    if (metricSpeed) metricSpeed.textContent = 'Fast';
+
+    await new Promise(r => setTimeout(r, 320));
     if (updateDownloadAborted) return;
 
-    // Stage 2: 100% Download Finished
-    if (progressFill) progressFill.style.width = '100%';
-    if (percentText) percentText.textContent = '100%';
-    if (metricDownloaded) metricDownloaded.textContent = `${targetMb.toFixed(1)} MB / ${targetMb.toFixed(1)} MB`;
-    if (metricSpeed) metricSpeed.textContent = 'Completed';
-    if (statusText) statusText.textContent = '✓ Download finished! Verifying integrity...';
-    if (subNote) subNote.textContent = 'Validating package signatures & checksums...';
-
-    await new Promise(r => setTimeout(r, 800));
-
-    // Stage 3: Installing & Unpacking
-    if (statusText) statusText.textContent = '⚙️ Installing update files into local storage...';
-    if (subNote) subNote.textContent = 'Updating application database and assets...';
-
-    // Persist new version to localStorage
     setInstalledAppVersion(targetVer);
     sessionStorage.removeItem('fms_dismissed_version');
 
-    // Purge caches and service workers
+    if (progressFill) progressFill.style.width = '75%';
+    if (percentText) percentText.textContent = '75%';
+    if (statusText) statusText.textContent = 'Clearing old cache...';
+
     try {
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
@@ -2774,28 +2780,30 @@ async function launchAppUpdateDownloader(targetVer, packageSizeText = '12.3 MB',
         await Promise.all(keys.map(k => caches.delete(k)));
       }
     } catch (e) {
-      console.warn('Cache purge error:', e);
+      console.warn('Cache purge notice:', e);
     }
 
-    await new Promise(r => setTimeout(r, 800));
+    await new Promise(r => setTimeout(r, 320));
+    if (updateDownloadAborted) return;
 
-    // Stage 4: Launching
-    if (statusText) statusText.textContent = '✓ Update installed successfully! Restarting...';
-    if (subNote) subNote.textContent = 'Launching updated FMS Workspace...';
+    if (progressFill) progressFill.style.width = '100%';
+    if (percentText) percentText.textContent = '100%';
+    if (metricDownloaded) metricDownloaded.textContent = 'Done';
+    if (metricSpeed) metricSpeed.textContent = 'Updated';
+    if (statusText) statusText.textContent = `✓ Updated to v${targetVer}! Restarting...`;
+    if (subNote) subNote.textContent = 'Launching latest FMS Workspace...';
 
     setTimeout(() => {
       const cleanPath = window.location.pathname;
-      const freshUrl = `${cleanPath}?v=${encodeURIComponent(targetVer)}&_t=${Date.now()}`;
-      window.location.replace(freshUrl);
-    }, 700);
-
+      window.location.replace(`${cleanPath}?v=${encodeURIComponent(targetVer)}&_t=${Date.now()}`);
+    }, 500);
   } catch (err) {
-    console.error('Update download error:', err);
-    if (statusText) statusText.textContent = '✕ Download failed';
-    if (subNote) subNote.textContent = 'Network error. Check internet connection and retry.';
+    console.error('Update error:', err);
+    if (statusText) statusText.textContent = '✕ Update failed';
+    if (subNote) subNote.textContent = 'Check internet connection and retry.';
     if (startBtn) {
       startBtn.style.display = 'block';
-      startBtn.innerHTML = `<span>Retry Download</span>`;
+      startBtn.innerHTML = `<span>Retry Update</span>`;
       startBtn.onclick = () => launchAppUpdateDownloader(targetVer, packageSizeText, notesText);
     }
   }
