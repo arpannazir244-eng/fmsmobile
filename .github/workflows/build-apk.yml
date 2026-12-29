@@ -1,0 +1,202 @@
+name: Build FMS Mobile Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Python & Pillow for icons/splash
+        run: python3 -m pip install --quiet pillow
+
+      - name: Ensure www folder has offline fallback
+        run: |
+          mkdir -p www
+          test -f www/offline.html || echo "<h1>Offline</h1>" > www/offline.html
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Add Android platform
+        run: |
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Generate Trio Group app icons & splash screen
+        run: |
+          python3 - <<'PY'
+          import os
+          from PIL import Image, ImageDraw
+
+          BG = (251, 246, 235, 255)  # #fbf6eb
+          icon_src = "icon-512.png" if os.path.exists("icon-512.png") else "icon-192.png"
+          mask_src = "icon-512-maskable.png" if os.path.exists("icon-512-maskable.png") else icon_src
+
+          im_icon = Image.open(icon_src).convert("RGBA")
+          im_mask = Image.open(mask_src).convert("RGBA")
+
+          res_root = "android/app/src/main/res"
+
+          # Legacy + round launcher icons
+          densities = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, size in densities.items():
+              out_dir = os.path.join(res_root, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = im_icon.resize((size, size), Image.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+
+              # Circular round icon
+              circle_mask = Image.new("L", (size, size), 0)
+              ImageDraw.Draw(circle_mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+              round_img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              round_img.paste(resized, (0, 0), circle_mask)
+              round_img.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+
+          # Adaptive foreground icons (108dp canvas)
+          fg_densities = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432,
+          }
+          for folder, size in fg_densities.items():
+              out_dir = os.path.join(res_root, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              fg = Image.new("RGBA", (size, size), BG)
+              logo_sz = int(size * 0.72)
+              logo_resized = im_mask.resize((logo_sz, logo_sz), Image.LANCZOS)
+              offset = (size - logo_sz) // 2
+              fg.paste(logo_resized, (offset, offset), logo_resized)
+              fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+
+          # Ensure adaptive icon background color matches #fbf6eb
+          vals_dir = os.path.join(res_root, "values")
+          os.makedirs(vals_dir, exist_ok=True)
+          bg_xml = os.path.join(vals_dir, "ic_launcher_background.xml")
+          with open(bg_xml, "w", encoding="utf-8") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#fbf6eb</color>\n</resources>\n')
+
+          # Splash screen image centered on #fbf6eb (overwrite ALL drawable*/splash.png created by Capacitor)
+          splash_dir = os.path.join(res_root, "drawable")
+          os.makedirs(splash_dir, exist_ok=True)
+          sw, sh = 1080, 1920
+          splash = Image.new("RGBA", (sw, sh), BG)
+          logo_sz = 460
+          s_logo = im_icon.resize((logo_sz, logo_sz), Image.LANCZOS)
+          splash.paste(s_logo, ((sw - logo_sz) // 2, (sh - logo_sz) // 2), s_logo)
+          splash_rgb = splash.convert("RGB")
+          splash_rgb.save(os.path.join(splash_dir, "splash.png"), "PNG")
+
+          for root, dirs, files in os.walk(res_root):
+              for fn in files:
+                  if fn == "splash.png":
+                      target = os.path.join(root, fn)
+                      if target == os.path.join(splash_dir, "splash.png"):
+                          continue
+                      try:
+                          old = Image.open(target)
+                          tw, th = old.size
+                          old.close()
+                      except Exception:
+                          tw, th = sw, sh
+                      canvas = Image.new("RGB", (tw, th), (251, 246, 235))
+                      ls = max(64, int(min(tw, th) * 0.42))
+                      lg = im_icon.resize((ls, ls), Image.LANCZOS)
+                      canvas.paste(lg, ((tw - ls) // 2, (th - ls) // 2), lg)
+                      canvas.save(target, "PNG")
+
+          print("Icons & splash generated cleanly.")
+          PY
+
+      - name: Configure Android permissions & theme
+        run: |
+          python3 - <<'PY'
+          import os, re
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          perms = [
+              'android.permission.CAMERA',
+              'android.permission.POST_NOTIFICATIONS',
+              'android.permission.ACCESS_NETWORK_STATE',
+              'android.permission.READ_MEDIA_IMAGES',
+          ]
+          inserts = []
+          for p in perms:
+              if p not in content:
+                  inserts.append(f'    <uses-permission android:name="{p}" />')
+          if inserts:
+              content = content.replace("</manifest>", "\n".join(inserts) + "\n</manifest>")
+
+          # Ensure hardwareAccelerated and soft input resize behave cleanly
+          if 'android:windowSoftInputMode' not in content:
+              content = content.replace(
+                  'android:name=".MainActivity"',
+                  'android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"'
+              )
+
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          # Match status bar / navigation bar color to app cream background (#fbf6eb)
+          colors_path = "android/app/src/main/res/values/styles.xml"
+          if os.path.exists(colors_path):
+              with open(colors_path, "r", encoding="utf-8") as f:
+                  s = f.read()
+              extra = (
+                  '\n        <item name="android:statusBarColor">#fbf6eb</item>'
+                  '\n        <item name="android:windowLightStatusBar">true</item>'
+                  '\n        <item name="android:navigationBarColor">#fbf6eb</item>'
+              )
+              if 'android:statusBarColor' not in s and '</style>' in s:
+                  s = s.replace('</style>', extra + '\n    </style>', 1)
+                  with open(colors_path, "w", encoding="utf-8") as f:
+                      f.write(s)
+
+          print("AndroidManifest & styles updated cleanly.")
+          PY
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Copy APK artifact
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/FMS-Mobile.apk
+          ls -lh out/FMS-Mobile.apk
+
+      - name: Upload FMS-Mobile.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: FMS-Mobile-APK
+          path: out/FMS-Mobile.apk
+          retention-days: 30
