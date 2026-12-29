@@ -1,5 +1,5 @@
 {
-  "version": "3.1.8",
+  "version": "3.1.9",
   "size": "2.8 MB",
   "notes": "Removed Month-by-Month Metric Insight Tiles grid as requested by user; kept streamlined Multi-Category trend graph and column statues"
 }
