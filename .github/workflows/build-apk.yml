@@ -168,7 +168,7 @@ jobs:
           if os.path.exists(gradle_path):
               with open(gradle_path, "r", encoding="utf-8") as f:
                   g = f.read()
-              g = re.sub(r'versionCode\s+\d+', 'versionCode 4', g, count=1)
+              g = re.sub(r'versionCode\s+\d+', 'versionCode 5', g, count=1)
               g = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.4.4"', g, count=1)
               if has_fcm and "firebase-messaging" not in g:
                   g = g.replace(
@@ -838,6 +838,31 @@ jobs:
                               FirebaseMessaging.getInstance().subscribeToTopic("fms_maintenance");
                           } else {
                               FirebaseMessaging.getInstance().unsubscribeFromTopic("fms_maintenance");
+                          }
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void setUserTopic(String username, boolean enabled) {
+                      try {
+                          SharedPreferences prefs = getSharedPreferences(UpdateCheckJobService.PREFS_NAME, Context.MODE_PRIVATE);
+                          String prevTopic = prefs.getString("subscribed_user_topic", "");
+                          String slug = "";
+                          if (username != null) {
+                              slug = username.trim().toLowerCase()
+                                      .replaceAll("[^a-z0-9]+", "_")
+                                      .replaceAll("^_+|_+$", "");
+                          }
+                          String nextTopic = (enabled && !slug.isEmpty()) ? ("fms_user_" + slug) : "";
+
+                          if (!prevTopic.isEmpty() && !prevTopic.equals(nextTopic)) {
+                              FirebaseMessaging.getInstance().unsubscribeFromTopic(prevTopic);
+                          }
+                          if (!nextTopic.isEmpty()) {
+                              FirebaseMessaging.getInstance().subscribeToTopic(nextTopic);
+                              prefs.edit().putString("subscribed_user_topic", nextTopic).apply();
+                          } else {
+                              prefs.edit().remove("subscribed_user_topic").apply();
                           }
                       } catch (Exception ignored) {}
                   }
