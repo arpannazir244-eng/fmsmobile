@@ -2392,17 +2392,27 @@ function getNativeApkVersionCode() {
   return 0;
 }
 
+function syncVersionBadgesUI(ver) {
+  const clean = String(ver || '').trim().replace(/^v/i, '');
+  if (!clean) return;
+  const drawerAppVersion = document.getElementById('drawerAppVersion');
+  if (drawerAppVersion) drawerAppVersion.textContent = clean;
+  const profileAppVer = document.getElementById('profileAppVer');
+  if (profileAppVer) profileAppVer.textContent = `v${clean}`;
+}
+
 function getInstalledAppVersion() {
   const saved = localStorage.getItem('fms_installed_version');
-  if (saved && saved.trim()) return saved.trim();
+  if (saved && saved.trim()) return saved.trim().replace(/^v/i, '');
   localStorage.setItem('fms_installed_version', CURRENT_APP_VERSION);
   return CURRENT_APP_VERSION;
 }
 
 function setInstalledAppVersion(ver) {
   if (ver && String(ver).trim()) {
-    const clean = String(ver).trim();
+    const clean = String(ver).trim().replace(/^v/i, '');
     localStorage.setItem('fms_installed_version', clean);
+    syncVersionBadgesUI(clean);
     try {
       if (window.FMS_NATIVE && typeof window.FMS_NATIVE.setInstalledWebVersion === 'function') {
         window.FMS_NATIVE.setInstalledWebVersion(clean);
@@ -2432,9 +2442,30 @@ function isVersionNewer(remoteVer, localVer) {
 }
 
 function initAppUpdateEngine() {
+  // Handle redirect-confirmed version (?installedVer=...) and notification tap (?openUpdate=1)
+  let openedFromNotification = false;
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const confirmedVer = params.get('installedVer');
+    if (confirmedVer && confirmedVer.trim()) {
+      const cleanConfirmed = confirmedVer.trim().replace(/^v/i, '');
+      setInstalledAppVersion(cleanConfirmed);
+      params.delete('installedVer');
+      params.delete('_t');
+      params.delete('v');
+      const nextQs = params.toString();
+      history.replaceState(null, '', window.location.pathname + (nextQs ? '?' + nextQs : '') + (window.location.hash || ''));
+    }
+    if (params.get('openUpdate') === '1') {
+      openedFromNotification = true;
+      params.delete('openUpdate');
+      const nextQs = params.toString();
+      history.replaceState(null, '', window.location.pathname + (nextQs ? '?' + nextQs : '') + (window.location.hash || ''));
+    }
+  } catch (e) {}
+
   const localVer = getInstalledAppVersion();
-  const drawerAppVersion = document.getElementById('drawerAppVersion');
-  if (drawerAppVersion) drawerAppVersion.textContent = localVer;
+  syncVersionBadgesUI(localVer);
 
   // Keep native Android background updater synced with current web version
   try {
@@ -2458,18 +2489,6 @@ function initAppUpdateEngine() {
     drawerUpdateBtn.onclick = handleManualUpdateCheck;
   }
 
-  // If opened directly by tapping an Android Update Notification (?openUpdate=1), open Update screen immediately!
-  let openedFromNotification = false;
-  try {
-    const params = new URLSearchParams(window.location.search || '');
-    if (params.get('openUpdate') === '1') {
-      openedFromNotification = true;
-      params.delete('openUpdate');
-      const nextQs = params.toString();
-      history.replaceState(null, '', window.location.pathname + (nextQs ? '?' + nextQs : '') + (window.location.hash || ''));
-    }
-  } catch (e) {}
-
   if (openedFromNotification) {
     sessionStorage.removeItem('fms_dismissed_version');
     setTimeout(() => openUpdateFromNotification(), 350);
@@ -2486,8 +2505,9 @@ async function openUpdateFromNotification() {
     const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) return;
     const data = await res.json();
-    const remoteVer = data && data.version ? String(data.version).trim() : null;
+    const remoteVer = data && data.version ? String(data.version).trim().replace(/^v/i, '') : null;
     if (!remoteVer) return;
+    const localVer = getInstalledAppVersion();
     const remoteApkVer = Number(data.apkVersion) || 0;
     const localApkVer = getNativeApkVersionCode();
     pendingUpdateVersion = remoteVer;
@@ -2496,6 +2516,14 @@ async function openUpdateFromNotification() {
     pendingUpdateIsNativeApk = Boolean(localApkVer > 0 && remoteApkVer > localApkVer && pendingUpdateApkUrl);
     if (data.size) pendingUpdateSize = String(data.size).trim();
     if (data.notes) pendingUpdateNotes = String(data.notes).trim();
+
+    if (!pendingUpdateIsNativeApk && !isVersionNewer(remoteVer, localVer)) {
+      syncVersionBadgesUI(localVer);
+      hideAppUpdateBanner();
+      showToast(`✓ Already up to date (v${localVer})`);
+      return;
+    }
+
     showAppUpdateBanner(remoteVer);
     launchAppUpdateDownloader(remoteVer, pendingUpdateSize, pendingUpdateNotes);
   } catch (err) {
@@ -2803,7 +2831,12 @@ async function launchAppUpdateDownloader(targetVer, packageSizeText = '3.4 MB', 
       if (updateDownloadAborted) return;
       const asset = realAssets[i];
       try {
-        const resp = await fetch(`${asset}?_upd=${encodeURIComponent(targetVer)}`, { cache: 'no-store' });
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+        const resp = await fetch(`${asset}?_upd=${encodeURIComponent(targetVer)}`, {
+          cache: 'no-store',
+          signal: ctrl ? ctrl.signal : undefined
+        });
         if (resp.ok) {
           if (resp.body && typeof resp.body.getReader === 'function') {
             const reader = resp.body.getReader();
@@ -2817,6 +2850,7 @@ async function launchAppUpdateDownloader(targetVer, packageSizeText = '3.4 MB', 
             totalBytes += buf.byteLength;
           }
         }
+        if (timer) clearTimeout(timer);
       } catch (fetchErr) {
         console.warn('Asset fetch skipped:', asset, fetchErr);
       }
@@ -2840,6 +2874,7 @@ async function launchAppUpdateDownloader(targetVer, packageSizeText = '3.4 MB', 
 
     setInstalledAppVersion(targetVer);
     sessionStorage.removeItem('fms_dismissed_version');
+    hideAppUpdateBanner();
 
     if (progressFill) progressFill.style.width = '100%';
     if (percentText) percentText.textContent = '100%';
@@ -2850,7 +2885,7 @@ async function launchAppUpdateDownloader(targetVer, packageSizeText = '3.4 MB', 
 
     setTimeout(() => {
       const cleanPath = window.location.pathname;
-      window.location.replace(`${cleanPath}?v=${encodeURIComponent(targetVer)}&_t=${Date.now()}`);
+      window.location.replace(`${cleanPath}?installedVer=${encodeURIComponent(targetVer)}&_t=${Date.now()}`);
     }, 550);
   } catch (err) {
     console.error('Update error:', err);
@@ -2885,7 +2920,7 @@ async function applyAppUpdateDirect(targetVer) {
 
   setTimeout(() => {
     const cleanPath = window.location.pathname;
-    const freshUrl = `${cleanPath}?v=${encodeURIComponent(targetVer)}&_t=${Date.now()}`;
+    const freshUrl = `${cleanPath}?installedVer=${encodeURIComponent(targetVer)}&_t=${Date.now()}`;
     window.location.replace(freshUrl);
   }, 350);
 }
