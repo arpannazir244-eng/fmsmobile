@@ -132,11 +132,36 @@ jobs:
           print("Icons & splash generated cleanly.")
           PY
 
-      - name: Configure Android permissions & theme
+      - name: Configure Android permissions, version & theme
         run: |
           python3 - <<'PY'
           import os, re
 
+          # 1. Bump versionCode / versionName in android/app/build.gradle
+          gradle_path = "android/app/build.gradle"
+          if os.path.exists(gradle_path):
+              with open(gradle_path, "r", encoding="utf-8") as f:
+                  g = f.read()
+              g = re.sub(r'versionCode\s+\d+', 'versionCode 2', g, count=1)
+              g = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.4.4"', g, count=1)
+              with open(gradle_path, "w", encoding="utf-8") as f:
+                  f.write(g)
+
+          # 2. Ensure file_paths.xml allows APK sharing via FileProvider
+          fp_path = "android/app/src/main/res/xml/file_paths.xml"
+          os.makedirs(os.path.dirname(fp_path), exist_ok=True)
+          with open(fp_path, "w", encoding="utf-8") as f:
+              f.write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<paths xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                  '    <external-path name="my_images" path="." />\n'
+                  '    <cache-path name="my_cache_images" path="." />\n'
+                  '    <files-path name="internal_files" path="." />\n'
+                  '    <external-files-path name="apk_downloads" path="Download/" />\n'
+                  '</paths>\n'
+              )
+
+          # 3. AndroidManifest.xml permissions, launchMode & UpdateCheckJobService
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
               content = f.read()
@@ -145,6 +170,8 @@ jobs:
               'android.permission.CAMERA',
               'android.permission.POST_NOTIFICATIONS',
               'android.permission.ACCESS_NETWORK_STATE',
+              'android.permission.RECEIVE_BOOT_COMPLETED',
+              'android.permission.REQUEST_INSTALL_PACKAGES',
               'android.permission.READ_MEDIA_IMAGES',
           ]
           inserts = []
@@ -154,17 +181,25 @@ jobs:
           if inserts:
               content = content.replace("</manifest>", "\n".join(inserts) + "\n</manifest>")
 
-          # Ensure hardwareAccelerated and soft input resize behave cleanly
           if 'android:windowSoftInputMode' not in content:
               content = content.replace(
                   'android:name=".MainActivity"',
                   'android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"'
               )
 
+          if 'UpdateCheckJobService' not in content:
+              svc_xml = (
+                  '\n        <service\n'
+                  '            android:name=".UpdateCheckJobService"\n'
+                  '            android:permission="android.permission.BIND_JOB_SERVICE"\n'
+                  '            android:exported="false" />\n'
+              )
+              content = content.replace('</application>', svc_xml + '    </application>')
+
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(content)
 
-          # Match status bar / navigation bar color to app cream background (#fbf6eb)
+          # 4. Match status bar / navigation bar color to app cream background (#fbf6eb)
           colors_path = "android/app/src/main/res/values/styles.xml"
           if os.path.exists(colors_path):
               with open(colors_path, "r", encoding="utf-8") as f:
@@ -179,26 +214,258 @@ jobs:
                   with open(colors_path, "w", encoding="utf-8") as f:
                       f.write(s)
 
-          print("AndroidManifest & styles updated cleanly.")
+          print("AndroidManifest, Gradle version & styles updated cleanly.")
           PY
 
-      - name: Configure MainActivity back-button navigation
+      - name: Configure native Back button, Update Notifications & In-App Updater
         run: |
-          MAIN_JAVA="android/app/src/main/java/com/triotrend/fmsmobile/MainActivity.java"
-          mkdir -p "$(dirname "$MAIN_JAVA")"
-          cat <<'JAVA' > "$MAIN_JAVA"
+          PKG_DIR="android/app/src/main/java/com/triotrend/fmsmobile"
+          mkdir -p "$PKG_DIR"
+
+          cat <<'JAVA' > "$PKG_DIR/UpdateCheckJobService.java"
           package com.triotrend.fmsmobile;
 
+          import android.Manifest;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.job.JobParameters;
+          import android.app.job.JobService;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageInfo;
+          import android.content.pm.PackageManager;
+          import android.graphics.BitmapFactory;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.content.ContextCompat;
+          import org.json.JSONObject;
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+
+          public class UpdateCheckJobService extends JobService {
+              public static final String CHANNEL_ID = "fms_updates";
+              public static final int NOTIF_ID = 9042;
+              public static final String PREFS_NAME = "fms_updater_prefs";
+              public static final String KEY_INSTALLED_WEB_VER = "installed_web_version";
+              public static final String KEY_NOTIFIED_WEB_VER = "notified_web_version";
+              public static final String KEY_NOTIFIED_APK_VER = "notified_apk_version";
+              public static final String VERSION_JSON_URL = "https://arpannazir244-eng.github.io/fmsmobile/version.json";
+              public static final String OPEN_UPDATE_URL = "https://arpannazir244-eng.github.io/fmsmobile/index.html?openUpdate=1";
+
+              @Override
+              public boolean onStartJob(JobParameters params) {
+                  new Thread(() -> {
+                      try {
+                          checkAndNotify(getApplicationContext());
+                      } finally {
+                          jobFinished(params, false);
+                      }
+                  }).start();
+                  return true;
+              }
+
+              @Override
+              public boolean onStopJob(JobParameters params) {
+                  return true;
+              }
+
+              public static int getAppVersionCode(Context ctx) {
+                  try {
+                      PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                          return (int) info.getLongVersionCode();
+                      }
+                      return info.versionCode;
+                  } catch (Exception e) {
+                      return 1;
+                  }
+              }
+
+              private static boolean isVersionNewer(String remote, String local) {
+                  if (remote == null || remote.trim().isEmpty()) return false;
+                  if (local == null || local.trim().isEmpty()) return false;
+                  String rClean = remote.trim().replaceFirst("^[vV]", "");
+                  String lClean = local.trim().replaceFirst("^[vV]", "");
+                  if (rClean.equals(lClean)) return false;
+                  String[] rp = rClean.split("\\.");
+                  String[] lp = lClean.split("\\.");
+                  int max = Math.max(rp.length, lp.length);
+                  for (int i = 0; i < max; i++) {
+                      int rv = 0, lv = 0;
+                      try { if (i < rp.length) rv = Integer.parseInt(rp[i].trim()); } catch (Exception ignored) {}
+                      try { if (i < lp.length) lv = Integer.parseInt(lp[i].trim()); } catch (Exception ignored) {}
+                      if (rv > lv) return true;
+                      if (rv < lv) return false;
+                  }
+                  return false;
+              }
+
+              public static void ensureChannel(Context ctx) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+                      NotificationChannel ch = new NotificationChannel(
+                              CHANNEL_ID,
+                              "App Updates",
+                              NotificationManager.IMPORTANCE_HIGH
+                      );
+                      ch.setDescription("Notifications when a new version of FMS Mobile is available");
+                      nm.createNotificationChannel(ch);
+                  }
+              }
+
+              public static void checkAndNotify(Context ctx) {
+                  HttpURLConnection conn = null;
+                  try {
+                      String urlStr = VERSION_JSON_URL + "?_t=" + System.currentTimeMillis();
+                      conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                      conn.setConnectTimeout(8000);
+                      conn.setReadTimeout(8000);
+                      conn.setUseCaches(false);
+                      if (conn.getResponseCode() != 200) return;
+
+                      BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                      StringBuilder sb = new StringBuilder();
+                      String line;
+                      while ((line = reader.readLine()) != null) sb.append(line);
+                      reader.close();
+
+                      JSONObject json = new JSONObject(sb.toString());
+                      String remoteVer = json.optString("version", "").trim();
+                      int remoteApkVer = json.optInt("apkVersion", 0);
+                      String notes = json.optString("notes", "Tap to open the app and install the latest update.").trim();
+                      if (remoteVer.isEmpty()) return;
+
+                      SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                      String installedWeb = prefs.getString(KEY_INSTALLED_WEB_VER, "");
+                      String notifiedWeb = prefs.getString(KEY_NOTIFIED_WEB_VER, "");
+                      int installedApk = getAppVersionCode(ctx);
+                      int notifiedApk = prefs.getInt(KEY_NOTIFIED_APK_VER, 0);
+
+                      boolean hasNewApk = remoteApkVer > installedApk && remoteApkVer > notifiedApk;
+                      boolean hasNewWeb = !installedWeb.isEmpty()
+                              && isVersionNewer(remoteVer, installedWeb)
+                              && isVersionNewer(remoteVer, notifiedWeb);
+
+                      if (!hasNewApk && !hasNewWeb) {
+                          if (installedWeb.isEmpty()) {
+                              prefs.edit().putString(KEY_INSTALLED_WEB_VER, remoteVer).apply();
+                          }
+                          return;
+                      }
+
+                      if (Build.VERSION.SDK_INT >= 33) {
+                          int perm = ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS);
+                          if (perm != PackageManager.PERMISSION_GRANTED) return;
+                      }
+
+                      ensureChannel(ctx);
+
+                      Intent tapIntent = new Intent(ctx, MainActivity.class);
+                      tapIntent.putExtra("target_url", OPEN_UPDATE_URL);
+                      tapIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
+                      PendingIntent pi = PendingIntent.getActivity(
+                              ctx,
+                              NOTIF_ID,
+                              tapIntent,
+                              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                      );
+
+                      String title = "FMS Mobile Update Available (v" + remoteVer + ")";
+                      String body = notes.length() > 140 ? notes.substring(0, 137) + "..." : notes;
+
+                      NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, CHANNEL_ID)
+                              .setSmallIcon(ctx.getApplicationInfo().icon)
+                              .setLargeIcon(BitmapFactory.decodeResource(ctx.getResources(), ctx.getApplicationInfo().icon))
+                              .setContentTitle(title)
+                              .setContentText(body)
+                              .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                              .setPriority(NotificationCompat.PRIORITY_HIGH)
+                              .setAutoCancel(true)
+                              .setContentIntent(pi);
+
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) {
+                          nm.notify(NOTIF_ID, builder.build());
+                          SharedPreferences.Editor ed = prefs.edit();
+                          if (hasNewWeb) ed.putString(KEY_NOTIFIED_WEB_VER, remoteVer);
+                          if (hasNewApk) ed.putInt(KEY_NOTIFIED_APK_VER, remoteApkVer);
+                          ed.apply();
+                      }
+                  } catch (Exception ignored) {
+                  } finally {
+                      if (conn != null) conn.disconnect();
+                  }
+              }
+          }
+          JAVA
+
+          cat <<'JAVA' > "$PKG_DIR/MainActivity.java"
+          package com.triotrend.fmsmobile;
+
+          import android.Manifest;
+          import android.app.NotificationManager;
+          import android.app.job.JobInfo;
+          import android.app.job.JobScheduler;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.os.Environment;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
           import androidx.activity.OnBackPressedCallback;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.content.ContextCompat;
+          import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
 
           public class MainActivity extends BridgeActivity {
+              private static final int JOB_ID_UPDATE_CHECK = 4401;
+              private static final int REQ_POST_NOTIF = 101;
+              private static final int DL_NOTIF_ID = 9043;
+              private String pendingTargetUrl = null;
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
 
+                  handleLaunchIntent(getIntent());
+                  requestNotificationPermissionIfNeeded();
+                  schedulePeriodicUpdateCheck();
+                  UpdateCheckJobService.ensureChannel(this);
+
+                  // Register JavaScript bridge for real version & APK updates
+                  if (getBridge() != null && getBridge().getWebView() != null) {
+                      getBridge().getWebView().addJavascriptInterface(new FmsNativeBridge(), "FMS_NATIVE");
+                      if (pendingTargetUrl != null && !pendingTargetUrl.isEmpty()) {
+                          final String urlToOpen = pendingTargetUrl;
+                          pendingTargetUrl = null;
+                          getBridge().getWebView().postDelayed(() -> {
+                              if (getBridge() != null && getBridge().getWebView() != null) {
+                                  getBridge().getWebView().loadUrl(urlToOpen);
+                              }
+                          }, 350);
+                      }
+                  }
+
+                  // Proper Android hardware Back button navigation
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override
                       public void handleOnBackPressed() {
@@ -227,9 +494,205 @@ jobs:
                       }
                   });
               }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  handleLaunchIntent(intent);
+                  if (pendingTargetUrl != null && !pendingTargetUrl.isEmpty()) {
+                      final String urlToOpen = pendingTargetUrl;
+                      pendingTargetUrl = null;
+                      if (getBridge() != null && getBridge().getWebView() != null) {
+                          getBridge().getWebView().post(() -> getBridge().getWebView().loadUrl(urlToOpen));
+                      }
+                  }
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  new Thread(() -> UpdateCheckJobService.checkAndNotify(getApplicationContext())).start();
+              }
+
+              private void handleLaunchIntent(Intent intent) {
+                  if (intent != null && intent.hasExtra("target_url")) {
+                      pendingTargetUrl = intent.getStringExtra("target_url");
+                  }
+              }
+
+              private void requestNotificationPermissionIfNeeded() {
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                              != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(
+                                  this,
+                                  new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                                  REQ_POST_NOTIF
+                          );
+                      }
+                  }
+              }
+
+              private void schedulePeriodicUpdateCheck() {
+                  try {
+                      JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                      if (js == null) return;
+                      ComponentName cn = new ComponentName(this, UpdateCheckJobService.class);
+                      JobInfo info = new JobInfo.Builder(JOB_ID_UPDATE_CHECK, cn)
+                              .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                              .setPeriodic(15L * 60L * 1000L)
+                              .setPersisted(true)
+                              .build();
+                      js.schedule(info);
+                  } catch (Exception ignored) {}
+              }
+
+              private void downloadAndPromptInstall(String apkUrl, String versionLabel) {
+                  new Thread(() -> {
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      NotificationCompat.Builder nb = new NotificationCompat.Builder(this, UpdateCheckJobService.CHANNEL_ID)
+                              .setSmallIcon(getApplicationInfo().icon)
+                              .setContentTitle("Downloading FMS Mobile v" + versionLabel)
+                              .setContentText("Starting download...")
+                              .setPriority(NotificationCompat.PRIORITY_LOW)
+                              .setOngoing(true)
+                              .setProgress(100, 0, true);
+                      if (nm != null) nm.notify(DL_NOTIF_ID, nb.build());
+
+                      HttpURLConnection conn = null;
+                      try {
+                          File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                          if (dir == null) dir = getCacheDir();
+                          if (!dir.exists()) dir.mkdirs();
+                          File apkFile = new File(dir, "FMS-Mobile-update.apk");
+                          if (apkFile.exists()) apkFile.delete();
+
+                          String currentUrl = apkUrl;
+                          int redirects = 0;
+                          while (redirects < 6) {
+                              conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                              conn.setInstanceFollowRedirects(true);
+                              conn.setConnectTimeout(15000);
+                              conn.setReadTimeout(30000);
+                              int code = conn.getResponseCode();
+                              if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                                  currentUrl = conn.getHeaderField("Location");
+                                  conn.disconnect();
+                                  redirects++;
+                                  continue;
+                              }
+                              break;
+                          }
+
+                          if (conn == null || conn.getResponseCode() != 200) {
+                              throw new Exception("Download HTTP error");
+                          }
+
+                          int totalLen = conn.getContentLength();
+                          InputStream is = conn.getInputStream();
+                          FileOutputStream fos = new FileOutputStream(apkFile);
+                          byte[] buf = new byte[16384];
+                          long downloaded = 0;
+                          int read;
+                          int lastPct = -1;
+
+                          while ((read = is.read(buf)) != -1) {
+                              fos.write(buf, 0, read);
+                              downloaded += read;
+                              if (totalLen > 0) {
+                                  int pct = (int) ((downloaded * 100) / totalLen);
+                                  if (pct != lastPct && pct % 5 == 0) {
+                                      lastPct = pct;
+                                      nb.setProgress(100, pct, false)
+                                        .setContentText("Downloaded " + pct + "%");
+                                      if (nm != null) nm.notify(DL_NOTIF_ID, nb.build());
+                                  }
+                              }
+                          }
+                          fos.flush();
+                          fos.close();
+                          is.close();
+
+                          if (nm != null) nm.cancel(DL_NOTIF_ID);
+
+                          runOnUiThread(() -> launchApkInstaller(apkFile));
+                      } catch (Exception e) {
+                          if (nm != null) {
+                              nb.setOngoing(false)
+                                .setProgress(0, 0, false)
+                                .setContentTitle("Update download failed")
+                                .setContentText("Check internet connection and retry in app.");
+                              nm.notify(DL_NOTIF_ID, nb.build());
+                          }
+                      } finally {
+                          if (conn != null) conn.disconnect();
+                      }
+                  }).start();
+              }
+
+              private void launchApkInstaller(File apkFile) {
+                  try {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          if (!getPackageManager().canRequestPackageInstalls()) {
+                              Intent permIntent = new Intent(
+                                      Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                      Uri.parse("package:" + getPackageName())
+                              );
+                              startActivity(permIntent);
+                              return;
+                          }
+                      }
+                      Uri apkUri = FileProvider.getUriForFile(
+                              this,
+                              getPackageName() + ".fileprovider",
+                              apkFile
+                      );
+                      Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                      installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                      installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(installIntent);
+                  } catch (Exception ignored) {}
+              }
+
+              public class FmsNativeBridge {
+                  @JavascriptInterface
+                  public int getApkVersionCode() {
+                      return UpdateCheckJobService.getAppVersionCode(getApplicationContext());
+                  }
+
+                  @JavascriptInterface
+                  public String getApkVersionName() {
+                      try {
+                          return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                      } catch (Exception e) {
+                          return "1.0.0";
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void setInstalledWebVersion(String ver) {
+                      if (ver == null || ver.trim().isEmpty()) return;
+                      SharedPreferences prefs = getSharedPreferences(UpdateCheckJobService.PREFS_NAME, Context.MODE_PRIVATE);
+                      prefs.edit()
+                              .putString(UpdateCheckJobService.KEY_INSTALLED_WEB_VER, ver.trim())
+                              .apply();
+                  }
+
+                  @JavascriptInterface
+                  public void downloadAndInstallApk(String apkUrl, String versionLabel) {
+                      if (apkUrl == null || apkUrl.trim().isEmpty()) return;
+                      downloadAndPromptInstall(apkUrl.trim(), versionLabel != null ? versionLabel.trim() : "");
+                  }
+
+                  @JavascriptInterface
+                  public void checkForUpdateNow() {
+                      new Thread(() -> UpdateCheckJobService.checkAndNotify(getApplicationContext())).start();
+                  }
+              }
           }
           JAVA
-          echo "MainActivity.java updated with Back button navigation."
+          echo "UpdateCheckJobService.java & MainActivity.java written cleanly."
 
       - name: Build Android APK
         working-directory: android
