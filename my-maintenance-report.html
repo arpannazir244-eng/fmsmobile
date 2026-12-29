@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf6eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Maintenance Report">
+  <link rel="apple-touch-icon" href="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg">
+  <title>My Maintenance Report — Daily Tasks</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css?v=2.8.7">
+  <link rel="stylesheet" href="my-report.css?v=2.1.4">
+  <link rel="stylesheet" href="custom-calendar.css?v=1.0.0">
+  <link rel="stylesheet" href="maintenance-daily-task.css?v=2.1.0">
+  <link rel="stylesheet" href="my-maintenance-report.css?v=1.8.1">
+  <script src="auth-guard.js?v=2.0.8"></script>
+</head>
+
+<body>
+  <div class="app" style="padding-top: calc(62px + env(safe-area-inset-top));">
+
+    <!-- ═══ USER PROFILE CARD / SHEET ═══ -->
+    <div class="profile-overlay" id="profileOverlay"></div>
+    <div class="profile-sheet" id="profileSheet">
+      <div class="profile-sheet-header">
+        <span class="ps-header-title">My Profile</span>
+        <button class="profile-close-btn" id="profileCloseBtn" aria-label="Close profile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="ps-user-card">
+        <div class="ps-avatar" id="profileAvatarText">MT</div>
+        <div class="ps-user-details">
+          <h3 class="ps-user-name" id="profileUserName">Inspector</h3>
+          <span class="ps-company-tag">Trio Trend Exports Pvt. Ltd.</span>
+        </div>
+      </div>
+
+      <div class="ps-info-grid">
+        <div class="ps-info-item">
+          <span class="ps-info-label">Active Stage</span>
+          <span class="ps-info-val">Maintenance Report</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">System Status</span>
+          <span class="ps-info-val ps-status-online">
+            <span class="ps-status-dot"></span> Online
+          </span>
+        </div>
+      </div>
+
+      <div class="ps-actions" style="flex-direction: row; align-items: center; justify-content: center; gap: 18px; margin-top: 6px;">
+        <button type="button" class="ps-logout-btn" id="profileLogoutBtn" title="Sign Out" aria-label="Sign Out" style="width: 46px; height: 46px; border-radius: 50%; border: none; background: #ff2147; color: #ffffff; box-shadow: 0 5px 14px rgba(255, 33, 71, 0.34); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="#ffffff" stroke-width="3.9" stroke-linecap="round" aria-hidden="true">
+            <path d="M16 6.2V13.8"/>
+            <path d="M9.7 9.7A9.1 9.1 0 1 0 22.3 9.7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ TOPBAR / HEADER ═══ -->
+    <header class="topbar" style="position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; z-index: 85; box-sizing: border-box; background-color: #fbf6eb;">
+      <a href="index.html" class="icon-btn" id="backToHomeBtn" title="Back to Home" aria-label="Back to Home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </a>
+
+      <div class="brand-center">
+        <img src="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg"
+          alt="Trio Trend Exports" class="topbar-brand-logo">
+        <span class="topbar-brand-divider"></span>
+        <div class="topbar-brand-text">
+          <span class="brand-title">My Report</span>
+          <span class="brand-sub">Maintenance-Daily Task</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="icon-btn" id="mdtRepSyncBtn" title="Refresh Database" aria-label="Refresh Database">
+          <svg width="20" height="20" viewBox="-0.5 -0.2 32.5 32.4" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" aria-hidden="true">
+            <g transform="rotate(0 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(120 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(240 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+          </svg>
+        </button>
+
+        <button class="avatar-badge" id="avatarBtn" title="Profile" aria-label="User Profile">
+          <span id="userAvatarText">MT</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══ MAIN CONTENT ═══ -->
+    <main class="content mmr-content">
+
+      <!-- ── HERO CARD ── -->
+      <section class="my-rep-hero">
+        <div class="my-rep-hero-top" style="margin-bottom: 0; align-items: center; gap: 12px;">
+          <div class="mrh-user-block">
+            <div class="mrh-avatar" id="heroAvatar">MT</div>
+            <div class="mrh-name-wrap">
+              <span class="mrh-greeting">My Maintenance Report</span>
+              <span class="mrh-username" id="heroUserName">Inspector</span>
+            </div>
+          </div>
+
+          <img src="report-hero-icon.png" alt="" width="52" height="52" style="display: block; object-fit: contain; opacity: 0.92; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.22)); flex-shrink: 0;" aria-hidden="true">
+        </div>
+      </section>
+
+      <!-- ── SEARCH & FILTER ── -->
+      <section class="mmr-toolbar">
+        <div class="mmr-search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="mmrSearchInput" placeholder="Search location, observation, action...">
+        </div>
+
+        <div class="mmr-filter-card">
+          <div class="mmr-filter-card-head">
+            <div class="mmr-filter-title-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+              </svg>
+              <span class="mmr-filter-title">Filter Report</span>
+              <span class="mmr-filter-count" id="mmrFilterCount" hidden></span>
+            </div>
+            <button type="button" class="mmr-filter-clear-btn" id="mmrFilterResetBtn" hidden>Clear All</button>
+          </div>
+
+          <div class="mmr-filter-field">
+            <span class="mmr-filter-lbl">Units</span>
+            <div class="mmr-custom-dd" id="mmrUnitDropdown">
+              <button type="button" class="mmr-dd-trigger" id="mmrUnitTrigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="mmr-dd-trigger-left">
+                  <span class="mmr-dd-dot mmr-dd-dot--unit" id="mmrUnitDot" hidden></span>
+                  <span class="mmr-dd-text" id="mmrUnitText">All Units</span>
+                </span>
+                <svg class="mmr-dd-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <ul class="mmr-dd-menu" id="mmrUnitMenu" role="listbox" aria-label="Units">
+                <li class="mmr-dd-item selected" role="option" aria-selected="true" data-value="ALL" data-dot="mmr-dd-dot--all" data-label="All Units">
+                  <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--all"></span><span>All Units</span></span>
+                  <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="mmr-filter-grid-2">
+            <div class="mmr-filter-field">
+              <span class="mmr-filter-lbl">Category (Priority)</span>
+              <div class="mmr-custom-dd" id="mmrPriorityDropdown">
+                <button type="button" class="mmr-dd-trigger" id="mmrPriorityTrigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="mmr-dd-trigger-left">
+                    <span class="mmr-dd-dot mmr-dd-dot--all" id="mmrPriorityDot" hidden></span>
+                    <span class="mmr-dd-text" id="mmrPriorityText">All Categories</span>
+                  </span>
+                  <svg class="mmr-dd-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+                <ul class="mmr-dd-menu" id="mmrPriorityMenu" role="listbox" aria-label="Category (Priority)">
+                  <li class="mmr-dd-item selected" role="option" aria-selected="true" data-value="ALL" data-dot="mmr-dd-dot--all" data-label="All Categories">
+                    <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--all"></span><span>All Categories</span></span>
+                    <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                  <li class="mmr-dd-item" role="option" aria-selected="false" data-value="Critical" data-dot="mmr-dd-dot--critical" data-label="Critical">
+                    <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--critical"></span><span>Critical</span></span>
+                    <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                  <li class="mmr-dd-item" role="option" aria-selected="false" data-value="High" data-dot="mmr-dd-dot--high" data-label="High">
+                    <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--high"></span><span>High</span></span>
+                    <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                  <li class="mmr-dd-item" role="option" aria-selected="false" data-value="Medium" data-dot="mmr-dd-dot--medium" data-label="Medium">
+                    <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--medium"></span><span>Medium</span></span>
+                    <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                  <li class="mmr-dd-item" role="option" aria-selected="false" data-value="Low" data-dot="mmr-dd-dot--low" data-label="Low">
+                    <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--low"></span><span>Low</span></span>
+                    <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="mmr-filter-field">
+              <span class="mmr-filter-lbl">Action Status</span>
+              <div class="mmr-custom-dd" id="mmrActionDropdown">
+                <button type="button" class="mmr-dd-trigger" id="mmrActionTrigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="mmr-dd-trigger-left">
+                    <span class="mmr-dd-dot mmr-dd-dot--all" id="mmrActionDot" hidden></span>
+                    <span class="mmr-dd-text" id="mmrActionText">All Status</span>
+                  </span>
+                  <svg class="mmr-dd-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+                <ul class="mmr-dd-menu" id="mmrActionMenu" role="listbox" aria-label="Action Status">
+                  <li class="mmr-dd-item selected" role="option" aria-selected="true" data-value="ALL" data-dot="mmr-dd-dot--all" data-label="All Status">
+                    <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--all"></span><span>All Status</span></span>
+                    <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                  <li class="mmr-dd-item" role="option" aria-selected="false" data-value="PENDING" data-dot="mmr-dd-dot--pending" data-label="Pending">
+                    <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--pending"></span><span>Pending</span></span>
+                    <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                  <li class="mmr-dd-item" role="option" aria-selected="false" data-value="DONE" data-dot="mmr-dd-dot--done" data-label="Done">
+                    <span class="mmr-dd-item-left"><span class="mmr-dd-dot mmr-dd-dot--done"></span><span>Done</span></span>
+                    <svg class="mmr-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="mmr-filter-grid-2">
+            <div class="mmr-filter-field">
+              <label for="mmrDateFrom">From Date</label>
+              <input type="date" id="mmrDateFrom" class="date-field">
+            </div>
+
+            <div class="mmr-filter-field">
+              <label for="mmrDateTo">To Date</label>
+              <input type="date" id="mmrDateTo" class="date-field">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── REPORT LIST ── -->
+      <section class="mmr-list" id="mmrList">
+        <div class="mmr-empty">
+          <strong>Loading report...</strong>
+          <p>Syncing daily task records from Database</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ═══ COMPOSE MAIL MODAL / SHEET ═══ -->
+    <div class="mdt-mail-overlay" id="mmrMailOverlay" hidden></div>
+    <div class="mdt-mail-sheet" id="mmrMailSheet" role="dialog" aria-modal="true" aria-labelledby="mmrMailTitle" hidden>
+      <div class="mdt-mail-handle"></div>
+      <div class="mdt-mail-header">
+        <div class="mdt-mail-title-wrap">
+          <span class="mdt-mail-head-icon" style="background:#ffffff;border:1px solid rgba(13,92,58,0.12);" aria-hidden="true">
+            <img src="gmail-icon.png?v=1" alt="" width="24" height="24" style="display:block;object-fit:contain;">
+          </span>
+          <div>
+            <h2 class="mdt-mail-title" id="mmrMailTitle">Send Mail</h2>
+            <p class="mdt-mail-sub">Select recipients from Database</p>
+          </div>
+        </div>
+        <button type="button" class="sheet-close-btn" id="mmrMailCloseBtn" aria-label="Close mail composer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mdt-mail-body">
+        <!-- TO Multi-Select -->
+        <div class="form-group mdt-to-group" id="mmrToGroup">
+          <label class="form-label mdt-to-label" for="mmrToTrigger">
+            <span>To <span class="req-star">*</span></span>
+          </label>
+          <div class="mdt-chips-wrap mdt-chips-wrap--to" id="mmrToChips" hidden></div>
+          <div class="input-wrapper custom-dropdown" id="mmrToDropdown">
+            <div class="form-input dropdown-trigger mdt-to-trigger" id="mmrToTrigger" tabindex="0">
+              <div class="trigger-left">
+                <span id="mmrToText">Select To recipients...</span>
+              </div>
+              <span class="trigger-arrow">&darr;</span>
+            </div>
+            <div class="dropdown-menu multi-select-menu" id="mmrToMenu">
+              <div class="dropdown-search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="M21 21l-4.3-4.3" />
+                </svg>
+                <input type="text" id="mmrToSearch" placeholder="Search email...">
+              </div>
+              <div class="mdt-multi-head">
+                <span id="mmrToCount">0 selected</span>
+                <button type="button" class="mdt-clear-btn" id="mmrToClearBtn">Clear</button>
+              </div>
+              <ul class="dropdown-list" id="mmrToList">
+                <li class="dropdown-item disabled">Loading emails from Database...</li>
+              </ul>
+              <div class="mdt-multi-foot">
+                <button type="button" class="mdt-done-btn" id="mmrToDoneBtn">Done</button>
+              </div>
+            </div>
+          </div>
+          <div class="mdt-field-warning" id="mmrToErrorMsg" role="alert" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Please select at least one recipient in <strong>To</strong>.</span>
+          </div>
+        </div>
+
+        <!-- CC Multi-Select -->
+        <div class="form-group mdt-cc-group" id="mmrCcGroup">
+          <label class="form-label mdt-cc-label" for="mmrCcTrigger">
+            <span>CC <small class="mdt-cc-opt">(Optional)</small></span>
+          </label>
+          <div class="mdt-chips-wrap mdt-chips-wrap--cc" id="mmrCcChips" hidden></div>
+          <div class="input-wrapper custom-dropdown" id="mmrCcDropdown">
+            <div class="form-input dropdown-trigger mdt-cc-trigger" id="mmrCcTrigger" tabindex="0">
+              <div class="trigger-left">
+                <span id="mmrCcText">Select CC recipients...</span>
+              </div>
+              <span class="trigger-arrow">&darr;</span>
+            </div>
+            <div class="dropdown-menu multi-select-menu" id="mmrCcMenu">
+              <div class="dropdown-search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="M21 21l-4.3-4.3" />
+                </svg>
+                <input type="text" id="mmrCcSearch" placeholder="Search email...">
+              </div>
+              <div class="mdt-multi-head">
+                <span id="mmrCcCount">0 selected</span>
+                <button type="button" class="mdt-clear-btn" id="mmrCcClearBtn">Clear</button>
+              </div>
+              <ul class="dropdown-list" id="mmrCcList">
+                <li class="dropdown-item disabled">Loading emails from Database...</li>
+              </ul>
+              <div class="mdt-multi-foot">
+                <button type="button" class="mdt-done-btn" id="mmrCcDoneBtn">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subject -->
+        <div class="form-group">
+          <label class="form-label" for="mmrMailSubject">Subject</label>
+          <input type="text" class="form-input" id="mmrMailSubject" placeholder="Mail subject..." autocomplete="off">
+        </div>
+
+        <!-- Cover Note -->
+        <div class="form-group">
+          <label class="form-label" for="mmrMailBody">Message <small class="mdt-opt-tag">(Editable)</small></label>
+          <textarea class="form-input form-textarea mdt-mail-textarea" id="mmrMailBody" rows="3"></textarea>
+        </div>
+
+        <!-- Full Live Preview -->
+        <div class="form-group">
+          <label class="form-label">Full Mail Preview</label>
+          <div class="mdt-live-preview-shell" id="mmrLiveMailPreview"></div>
+        </div>
+      </div>
+
+      <div class="mmr-modal-actions-single">
+        <button type="button" class="mdt-mail-action-btn mdt-mail-submit-btn mmr-full-btn" id="mmrSendMailBtn">
+          <svg width="21" height="21" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 5.2L27.8 16L4.5 26.8Z"/>
+            <path d="M4.5 12.2L22.2 16L4.5 19.8"/>
+            <path d="M4.5 14.2L12.6 16L4.5 17.8"/>
+          </svg>
+          <span>Send Mail</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ WHATSAPP SHARE MODAL / SHEET ═══ -->
+    <div class="mdt-mail-overlay" id="mmrWaOverlay" hidden></div>
+    <div class="mdt-mail-sheet" id="mmrWaSheet" role="dialog" aria-modal="true" aria-labelledby="mmrWaTitle" hidden>
+      <div class="mdt-mail-handle"></div>
+      <div class="mdt-mail-header">
+        <div class="mdt-mail-title-wrap">
+          <span class="mmr-wa-head-icon" style="background:#ffffff;border:1px solid rgba(22,163,74,0.16);" aria-hidden="true">
+            <img src="whatsapp-icon.png?v=1" alt="" width="26" height="26" style="display:block;object-fit:contain;">
+          </span>
+          <div>
+            <h2 class="mdt-mail-title mmr-wa-title" id="mmrWaTitle">Share on WhatsApp</h2>
+            <p class="mdt-mail-sub">Edit message before sending</p>
+          </div>
+        </div>
+        <button type="button" class="sheet-close-btn" id="mmrWaCloseBtn" aria-label="Close WhatsApp share">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mdt-mail-body">
+        <div class="form-group">
+          <label class="form-label" for="mmrWaPhone">WhatsApp Number <small class="mdt-opt-tag">(Optional — leave blank to choose chat)</small></label>
+          <input type="tel" class="form-input mmr-wa-input" id="mmrWaPhone" placeholder="e.g. 9876543210" inputmode="tel" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="mmrWaMessage">Message <small class="mdt-opt-tag">(Editable)</small></label>
+          <textarea class="form-input form-textarea mmr-wa-textarea" id="mmrWaMessage" rows="10"></textarea>
+        </div>
+      </div>
+
+      <div class="mdt-mail-actions">
+        <button type="button" class="mdt-mail-action-btn mmr-wa-copy-btn" id="mmrWaCopyBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Copy</span>
+        </button>
+        <button type="button" class="mdt-mail-action-btn mmr-wa-send-btn" id="mmrWaSendBtn">
+          <svg width="19" height="19" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <path d="M16.02 3C8.84 3 3 8.83 3 16c0 2.52.72 4.87 1.97 6.86L3 29l6.33-1.91A12.94 12.94 0 0 0 16.02 29C23.19 29 29 23.17 29 16S23.19 3 16.02 3Zm0 23.62a10.6 10.6 0 0 1-5.4-1.48l-.39-.23-3.75 1.13 1.16-3.65-.25-.38a10.61 10.61 0 1 1 8.63 4.61Zm5.82-7.95c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.72.16-.21.32-.82 1.03-1.01 1.24-.19.22-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.22.05-.4-.03-.56-.08-.16-.72-1.72-.98-2.36-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66 0 1.56 1.14 3.07 1.3 3.29.16.21 2.24 3.42 5.42 4.79.76.33 1.35.52 1.81.67.76.24 1.45.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37Z"/>
+          </svg>
+          <span>Send on WhatsApp</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ ACTION TAKEN MODAL / SHEET ═══ -->
+    <div class="mdt-mail-overlay" id="mmrActionOverlay" hidden></div>
+    <div class="mdt-mail-sheet" id="mmrActionSheet" role="dialog" aria-modal="true" aria-labelledby="mmrActionTitle" hidden>
+      <div class="mdt-mail-handle"></div>
+      <div class="mdt-mail-header">
+        <div class="mdt-mail-title-wrap">
+          <span class="mdt-mail-head-icon mmr-action-head-icon" aria-hidden="true">
+            <img src="action-icon.png?v=1" alt="" width="26" height="26" style="display:block;object-fit:contain;">
+          </span>
+          <div>
+            <h2 class="mdt-mail-title" id="mmrActionTitle">Take Action</h2>
+            <p class="mdt-mail-sub" id="mmrActionSub">Record action details &amp; save to Database</p>
+          </div>
+        </div>
+        <button type="button" class="sheet-close-btn" id="mmrActionCloseBtn" aria-label="Close action form">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form class="mdt-mail-body mmr-action-form" id="mmrActionForm" novalidate>
+        <!-- Task Context Header -->
+        <div class="mmr-action-task-bar">
+          <div class="mmr-action-task-left">
+            <span class="mmr-loc-badge" id="mmrActionLoc">—</span>
+            <span class="mmr-id-tag" id="mmrActionTaskId">—</span>
+          </div>
+          <div class="mmr-badges">
+            <span class="mmr-pill" id="mmrActionPriority" hidden>—</span>
+            <span class="mmr-pill mmr-pill--action-done" id="mmrActionStatusBadge" hidden>Action Saved</span>
+          </div>
+        </div>
+
+        <!-- Observation / Issue (Read-only) -->
+        <div class="mmr-action-info-block">
+          <span class="mmr-action-sec-lbl">Observation / Issue</span>
+          <div class="mmr-action-obs-box" id="mmrActionObservation">No observation provided.</div>
+        </div>
+
+        <!-- Responsible Person Details (Read-only) -->
+        <div class="mmr-action-info-block">
+          <span class="mmr-action-sec-lbl">Responsible Person Details</span>
+          <div class="mmr-action-resp-card" id="mmrActionRespDetails">
+            <span class="mmr-action-resp-empty">Not assigned</span>
+          </div>
+        </div>
+
+        <!-- Action Taken (Editable, Required) -->
+        <div class="form-group" id="mmrActionTakenGroup">
+          <label class="form-label" for="mmrActionTakenInput">
+            <span>Action Taken <span class="req-star">*</span></span>
+          </label>
+          <textarea class="form-input form-textarea mmr-action-textarea" id="mmrActionTakenInput" rows="4" placeholder="Write what action was taken to resolve this issue..."></textarea>
+          <div class="mdt-field-warning" id="mmrActionTakenErr" role="alert" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Please enter what <strong>Action</strong> was taken.</span>
+          </div>
+        </div>
+
+        <!-- Action Taken By (Editable, Required) -->
+        <div class="form-group" id="mmrActionByGroup">
+          <label class="form-label" for="mmrActionByInput">
+            <span>Action Taken By <span class="req-star">*</span></span>
+          </label>
+          <input type="text" class="form-input" id="mmrActionByInput" placeholder="Enter name of person who took action" autocomplete="name">
+          <div class="mmr-action-quick-chips" id="mmrActionQuickChips" hidden></div>
+          <div class="mdt-field-warning" id="mmrActionByErr" role="alert" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Please enter <strong>who took the action</strong>.</span>
+          </div>
+        </div>
+
+        <!-- Timestamp Info -->
+        <div class="mmr-action-ts-row">
+          <span class="mmr-action-ts-lbl" id="mmrActionTsLbl">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15.5 14"></polyline>
+            </svg>
+            Timestamp (Auto)
+          </span>
+          <span class="mmr-action-ts-val" id="mmrActionTsVal">—</span>
+        </div>
+      </form>
+
+      <div class="mmr-modal-actions-single mmr-modal-actions-center">
+        <button type="submit" form="mmrActionForm" class="mmr-pink-submit-btn" id="mmrActionSubmitBtn">Submit</button>
+      </div>
+    </div>
+
+    <!-- ═══ TOAST NOTIFICATION ═══ -->
+    <div class="toast" id="toast"></div>
+
+  </div>
+
+  <script src="custom-calendar.js?v=1.0.1"></script>
+  <script src="lab-photo-viewer.js?v=1.0.2"></script>
+  <script src="my-maintenance-report.js?v=1.9.2"></script>
+</body>
+
+</html>

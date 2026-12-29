@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#fbf6eb">
+  <title>Maintenance-Daily Task — FMS Workspace</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Oswald:wght@600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2.8.7">
+  <link rel="stylesheet" href="custom-calendar.css?v=1.0.3">
+  <link rel="stylesheet" href="maintenance-daily-task.css?v=2.1.0">
+  <script src="auth-guard.js?v=2.0.7"></script>
+</head>
+
+<body>
+  <div class="app" style="padding-top: calc(62px + env(safe-area-inset-top));">
+
+    <!-- ═══ NOTIFICATION DRAWER / SHEET ═══ -->
+    <div class="notif-overlay" id="notifOverlay"></div>
+    <div class="notif-sheet" id="notifSheet">
+      <div class="notif-sheet-header">
+        <div class="notif-header-title">
+          <span>Notifications</span>
+        </div>
+        <button class="notif-close-btn" id="notifCloseBtn" aria-label="Close notifications">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="notif-list">
+        <div class="notif-item">
+          <div class="notif-item-icon">✓</div>
+          <div class="notif-item-body">
+            <strong>Maintenance Database Ready</strong>
+            <p>Locations, live Sign In timer, and Daily Task sync are active.</p>
+            <small>Active</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ USER PROFILE CARD / SHEET ═══ -->
+    <div class="profile-overlay" id="profileOverlay"></div>
+    <div class="profile-sheet" id="profileSheet">
+      <div class="profile-sheet-header">
+        <span class="ps-header-title">My Profile</span>
+        <button class="profile-close-btn" id="profileCloseBtn" aria-label="Close profile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="ps-user-card">
+        <div class="ps-avatar" id="profileAvatarText">MT</div>
+        <div class="ps-user-details">
+          <h3 class="ps-user-name" id="profileUserName">Inspector</h3>
+          <span class="ps-company-tag">Trio Trend Exports Pvt. Ltd.</span>
+        </div>
+      </div>
+
+      <div class="ps-info-grid">
+        <div class="ps-info-item">
+          <span class="ps-info-label">Active Units</span>
+          <span class="ps-info-val">P-32, S-18, S-37+</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">System Status</span>
+          <span class="ps-info-val ps-status-online">
+            <span class="ps-status-dot"></span> Online
+          </span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">Current App</span>
+          <span class="ps-info-val" id="profileAppVer">v1.4.4</span>
+        </div>
+        <div class="ps-info-item">
+          <span class="ps-info-label">Access Level</span>
+          <span class="ps-info-val">Maintenance-Daily Task</span>
+        </div>
+      </div>
+
+      <div class="ps-actions" style="flex-direction: row; align-items: center; justify-content: center; gap: 18px; margin-top: 6px;">
+        <button type="button" class="ps-action-btn" id="mdtProfileSyncBtn" title="Sync Database" aria-label="Sync Database" style="width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(13, 92, 58, 0.22); background: linear-gradient(145deg, #ffffff 0%, #eafaf1 100%); color: var(--forest-green); box-shadow: 0 4px 12px rgba(13, 92, 58, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+          <svg width="22" height="22" viewBox="-0.5 -0.2 32.5 32.4" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" aria-hidden="true">
+            <g transform="rotate(0 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(120 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+            <g transform="rotate(240 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+          </svg>
+        </button>
+
+        <button type="button" class="ps-logout-btn" id="profileLogoutBtn" title="Sign Out" aria-label="Sign Out" style="width: 46px; height: 46px; border-radius: 50%; border: none; background: #ff2147; color: #ffffff; box-shadow: 0 5px 14px rgba(255, 33, 71, 0.34); padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="#ffffff" stroke-width="3.9" stroke-linecap="round" aria-hidden="true">
+            <path d="M16 6.2V13.8"/>
+            <path d="M9.7 9.7A9.1 9.1 0 1 0 22.3 9.7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ TOPBAR / HEADER ═══ -->
+    <header class="topbar"
+      style="position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; z-index: 85; box-sizing: border-box; background-color: #fbf6eb;">
+      <a href="index.html" class="icon-btn" id="backToHomeBtn" title="Back to Home" aria-label="Back to Home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </a>
+
+      <div class="brand-center">
+        <img src="https://res.cloudinary.com/dnrgcigsj/image/upload/v1789365942/trio-dark-logo_ayyhkh.svg"
+          alt="Trio Trend Exports" class="topbar-brand-logo">
+        <span class="topbar-brand-divider"></span>
+        <div class="topbar-brand-text">
+          <span class="brand-title">Maintenance-Daily Task</span>
+          <span class="brand-sub">Daily Maintenance Log</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="icon-btn notif-btn" id="bellBtn" title="Notifications" aria-label="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span class="notif-dot"></span>
+        </button>
+
+        <button class="avatar-badge" id="avatarBtn" title="Profile" aria-label="User Profile">
+          <span id="userAvatarText">MT</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══ MAIN CONTENT AREA ═══ -->
+    <main class="content eol-main-content mdt-main-content" id="mdtMainContent">
+
+      <div class="form-sheet eol-standalone-sheet open" id="mdtSheet">
+        <form class="sheet-form" id="mdtForm" novalidate>
+          <div class="sheet-scroll-area">
+
+            <!-- ═══ STEP 1: VISIT CHECK-IN (SHOWN FIRST) ═══ -->
+            <section class="mdt-checkin-step" id="mdtCheckInSection">
+              <div class="form-section-banner">
+                <div class="fs-title-wrap">
+                  <span class="fs-dot"></span>
+                  <h3>Visit Check-In</h3>
+                </div>
+                <div class="mdt-section-actions">
+                  <span class="mdt-date-pill" id="mdtTodayLabel">--/--/----</span>
+                  <button type="button" id="mdtQuickSyncBtn" class="mdt-icon-action" title="Sync Database" aria-label="Sync Database">
+                    <svg width="18" height="18" viewBox="-0.5 -0.2 32.5 32.4" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" aria-hidden="true">
+                      <g transform="rotate(0 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+                      <g transform="rotate(120 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+                      <g transform="rotate(240 15.6 16)"><path d="M13.75 1.08L17.5 1L19.75 1.67L22.75 3.5L23.83 4.75L23.92 5.75L23.25 6L22.25 5.42L20 4.75L18 4.75L15.75 5.42L14 6.5L12.58 8L12.75 8.5L14.17 9.5L14.25 10L14 10.33L7.5 13.08L6.5 13.42L6 13.33L5.5 11.75L4.83 4.75L5.5 4.33L7.5 5.17L9.25 3.25L11.25 1.92Z"/></g>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Visited At Dropdown -->
+              <div class="form-group">
+                <label class="form-label" for="mdtVisitedTrigger">
+                  <span>Visited At</span>
+                  <span class="req-star">*</span>
+                </label>
+                <div class="input-wrapper custom-dropdown" id="mdtVisitedDropdown">
+                  <div class="form-input dropdown-trigger" id="mdtVisitedTrigger" tabindex="0">
+                    <div class="trigger-left">
+                      <span id="mdtVisitedText">Select location...</span>
+                    </div>
+                    <span class="trigger-arrow">&darr;</span>
+                  </div>
+
+                  <div class="dropdown-menu" id="mdtVisitedMenu">
+                    <div class="dropdown-search">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="M21 21l-4.3-4.3" />
+                      </svg>
+                      <input type="text" id="mdtVisitedSearch" placeholder="Search location...">
+                    </div>
+                    <ul class="dropdown-list" id="mdtVisitedList">
+                      <li class="dropdown-item disabled">Loading locations from Database...</li>
+                    </ul>
+                  </div>
+
+                  <input type="hidden" id="mdt_visited_at" name="mdt_visited_at" required>
+                </div>
+              </div>
+
+              <!-- Sign In Claymorphism Card -->
+              <div class="mdt-signin-card" id="mdtSignInCard">
+                <button type="button" class="mdt-signin-btn" id="mdtSignInBtn" title="Sign In" aria-label="Sign In and Start Stopwatch">
+                  <span class="mdt-signin-icon-wrap" aria-hidden="true">
+                    <svg width="38" height="38" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10.5 8.2V6.2A3 3 0 0 1 13.5 3.2H23.5A3 3 0 0 1 26.5 6.2V22.2A3 3 0 0 1 23.5 25.2H15.8"/>
+                      <path d="M11.6 3.9L18.2 6.1A2 2 0 0 1 19.6 8V13.8"/>
+                      <path d="M19.6 24.4V25.2"/>
+                      <circle cx="10.2" cy="11.4" r="3.6"/>
+                      <path d="M15.8 18.2A4.2 4.2 0 0 0 11.7 15.1H8.7A4.2 4.2 0 0 0 4.5 19.3V26.4A2.1 2.1 0 0 0 6.6 28.5H13.7A2.1 2.1 0 0 0 15.8 26.4V23.4"/>
+                      <path class="mdt-signin-arrow" d="M15.8 18.8H19.4V15.9L23.8 20.3L19.4 24.7V21.8H15.8"/>
+                    </svg>
+                  </span>
+                </button>
+
+                <div class="mdt-timer-box">
+                  <div class="mdt-wallwatch-row">
+                    <div class="mdt-wallwatch" aria-label="Live wall clock">
+                      <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <circle cx="24" cy="24" r="21" fill="#ffffff" stroke="#0d5c3a" stroke-width="2.6"/>
+                        <circle cx="24" cy="24" r="18" fill="#f4fbf7" stroke="rgba(13,92,58,0.12)" stroke-width="1"/>
+                        <!-- Hour ticks (12, 3, 6, 9 major; others minor) -->
+                        <line x1="24" y1="7.5" x2="24" y2="11.5" stroke="#0d5c3a" stroke-width="2.2" stroke-linecap="round"/>
+                        <line x1="24" y1="36.5" x2="24" y2="40.5" stroke="#0d5c3a" stroke-width="2.2" stroke-linecap="round"/>
+                        <line x1="7.5" y1="24" x2="11.5" y2="24" stroke="#0d5c3a" stroke-width="2.2" stroke-linecap="round"/>
+                        <line x1="36.5" y1="24" x2="40.5" y2="24" stroke="#0d5c3a" stroke-width="2.2" stroke-linecap="round"/>
+                        <line x1="32.25" y1="9.7" x2="31.1" y2="11.7" stroke="#0d5c3a" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                        <line x1="38.3" y1="15.75" x2="36.3" y2="16.9" stroke="#0d5c3a" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                        <line x1="38.3" y1="32.25" x2="36.3" y2="31.1" stroke="#0d5c3a" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                        <line x1="32.25" y1="38.3" x2="31.1" y2="36.3" stroke="#0d5c3a" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                        <line x1="15.75" y1="38.3" x2="16.9" y2="36.3" stroke="#0d5c3a" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                        <line x1="9.7" y1="32.25" x2="11.7" y2="31.1" stroke="#0d5c3a" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                        <line x1="9.7" y1="15.75" x2="11.7" y2="16.9" stroke="#0d5c3a" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                        <line x1="15.75" y1="9.7" x2="16.9" y2="11.7" stroke="#0d5c3a" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                        <!-- Hands (rotated dynamically to live local time) -->
+                        <line id="mdtClockHour" x1="24" y1="24" x2="24" y2="14.5" stroke="#0d5c3a" stroke-width="2.6" stroke-linecap="round"/>
+                        <line id="mdtClockMinute" x1="24" y1="24" x2="24" y2="10.8" stroke="#0d5c3a" stroke-width="1.9" stroke-linecap="round"/>
+                        <line id="mdtClockSecond" x1="24" y1="26.5" x2="24" y2="9.2" stroke="#10b981" stroke-width="1.25" stroke-linecap="round"/>
+                        <circle cx="24" cy="24" r="2.1" fill="#0d5c3a"/>
+                      </svg>
+                    </div>
+                    <div class="mdt-stopwatch-preview">00:00:00</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ═══ STEP 2: ACTIVE VISIT BAR + STICKY CORNER STOPWATCH ═══ -->
+            <div class="mdt-active-bar" id="mdtActiveBar" hidden>
+              <div class="mdt-active-info">
+                <div class="mdt-active-loc-row">
+                  <span class="mdt-loc-pill" id="mdtActiveLocPill">—</span>
+                  <span class="mdt-sync-badge" id="mdtSignInSyncBadge" hidden></span>
+                </div>
+                <span class="mdt-active-time" id="mdtActiveTimeMeta">Signed in --:--:--</span>
+              </div>
+
+              <div class="mdt-corner-stopwatch" aria-live="off" aria-label="Elapsed visit timer">
+                <svg class="mdt-corner-clock" width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <circle cx="16" cy="16" r="13.5" fill="rgba(255,255,255,0.14)" stroke="#6ee7b7" stroke-width="2"/>
+                  <line id="mdtMiniClockHour" x1="16" y1="16" x2="16" y2="9.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+                  <line id="mdtMiniClockMinute" x1="16" y1="16" x2="16" y2="7" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+                  <line id="mdtMiniClockSecond" x1="16" y1="17.8" x2="16" y2="6.2" stroke="#34d399" stroke-width="1.2" stroke-linecap="round"/>
+                  <circle cx="16" cy="16" r="1.6" fill="#ffffff"/>
+                </svg>
+                <span class="mdt-corner-time" id="mdtStopwatch">00:00:00</span>
+              </div>
+            </div>
+
+            <!-- ═══ STEP 2: TASK FORM (OPENS AFTER SIGN IN) ═══ -->
+            <section class="mdt-task-step" id="mdtTaskFormSection" hidden>
+
+              <div class="form-section-banner">
+                <div class="fs-title-wrap">
+                  <span class="fs-dot"></span>
+                  <h3>Daily Task Details</h3>
+                </div>
+                <span class="fs-badge">Required</span>
+              </div>
+
+              <!-- Observation -->
+              <div class="form-group">
+                <label class="form-label" for="mdt_observation">
+                  <span>Observation</span>
+                  <span class="req-star">*</span>
+                </label>
+                <textarea class="form-input form-textarea mdt-textarea" id="mdt_observation" name="mdt_observation"
+                  placeholder="Write maintenance observation, issue found, or action needed..." rows="3" required></textarea>
+              </div>
+
+              <!-- Priority -->
+              <div class="form-group">
+                <label class="form-label">
+                  <span>Priority</span>
+                  <span class="req-star">*</span>
+                </label>
+                <div class="mdt-priority-grid" id="mdtPriorityGroup" role="radiogroup" aria-label="Priority">
+                  <button type="button" class="mdt-priority-btn" data-priority="Low" aria-pressed="false">Low</button>
+                  <button type="button" class="mdt-priority-btn" data-priority="Medium" aria-pressed="false">Medium</button>
+                  <button type="button" class="mdt-priority-btn" data-priority="High" aria-pressed="false">High</button>
+                  <button type="button" class="mdt-priority-btn" data-priority="Critical" aria-pressed="false">Critical</button>
+                </div>
+                <input type="hidden" id="mdt_priority" name="mdt_priority" required>
+              </div>
+
+              <!-- Deadline -->
+              <div class="form-group">
+                <label class="form-label" for="mdt_deadline">
+                  <span>Deadline <small class="mdt-opt-tag">(Optional)</small></span>
+                </label>
+                <div class="date-field-wrap">
+                  <input type="date" class="form-input" id="mdt_deadline" name="mdt_deadline">
+                  <span class="date-display" id="mdt_deadline_display">DD/MM/YYYY</span>
+                </div>
+              </div>
+
+              <!-- Responsible Person (Optional) -->
+              <div class="mdt-optional-card">
+                <div class="mdt-optional-head">
+                  <div class="fs-title-wrap">
+                    <span class="fs-dot"></span>
+                    <h3>Responsible Person</h3>
+                  </div>
+                  <span class="mdt-opt-badge">Optional</span>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="mdt_resp_name">Name</label>
+                  <input type="text" class="form-input" id="mdt_resp_name" name="mdt_resp_name"
+                    placeholder="Enter person name" autocomplete="off">
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label class="form-label" for="mdt_resp_contact">Contact No.</label>
+                    <input type="tel" class="form-input" id="mdt_resp_contact" name="mdt_resp_contact"
+                      placeholder="e.g. 9876543210" inputmode="tel" autocomplete="off">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="mdt_resp_email">Email</label>
+                    <input type="email" class="form-input" id="mdt_resp_email" name="mdt_resp_email"
+                      placeholder="name@company.com" inputmode="email" autocomplete="off">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Attachments & Photos -->
+              <div class="form-section-banner">
+                <div class="fs-title-wrap">
+                  <span class="fs-dot"></span>
+                  <h3>Files &amp; Photos</h3>
+                </div>
+                <span class="fs-badge">Optional</span>
+              </div>
+
+              <!-- Attach File -->
+              <div class="form-group">
+                <label class="form-label">
+                  <span>Attach File</span>
+                  <small class="mdt-opt-tag" id="mdtFileCountLabel">(0 / 5)</small>
+                </label>
+                <button type="button" class="mdt-upload-btn" id="mdtAttachFileBtn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                  </svg>
+                  <span>Attach File (PDF, Doc, Excel, etc.)</span>
+                </button>
+                <input type="file" id="mdtFileInput" multiple
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx,.png,.jpg,.jpeg,.webp" hidden>
+                <div class="mdt-files-list" id="mdtFilesList" hidden></div>
+              </div>
+
+              <!-- Choose Photo -->
+              <div class="form-group">
+                <label class="form-label">
+                  <span>Choose Photo</span>
+                  <small class="mdt-opt-tag" id="mdtPhotoCountLabel">(0 / 5)</small>
+                </label>
+                <div class="mdt-photo-actions">
+                  <button type="button" class="mdt-upload-btn mdt-upload-btn--photo" id="mdtCameraBtn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                      <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                    <span>Camera</span>
+                  </button>
+                  <button type="button" class="mdt-upload-btn mdt-upload-btn--photo" id="mdtGalleryBtn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                      <circle cx="8.5" cy="8.5" r="1.5"/>
+                      <polyline points="21 15 16 10 5 21"/>
+                    </svg>
+                    <span>Gallery</span>
+                  </button>
+                </div>
+                <input type="file" id="mdtCameraInput" accept="image/*" capture="environment" hidden>
+                <input type="file" id="mdtGalleryInput" accept="image/*" multiple hidden>
+                <div class="mdt-photos-grid" id="mdtPhotosGrid" hidden></div>
+              </div>
+
+            </section>
+
+          </div>
+
+          <!-- Sticky Bottom Submit Bar (Shown Only After Sign In) -->
+          <div class="form-actions-sticky" id="mdtStickyActions" hidden>
+            <button type="submit" class="form-btn-submit" id="mdtSubmitBtn">Submit Daily Task</button>
+            <button type="button" class="mdt-mail-trigger-btn" id="mdtOpenMailBtn" title="Prepare & Send Mail" aria-label="Prepare and Send Mail">
+              <svg width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.5 12L16 3.5L28.5 12"/>
+                <g class="mdt-mail-letter">
+                  <path d="M6.5 14V7A1 1 0 0 1 7.5 6H24.5A1 1 0 0 1 25.5 7V14" fill="#ffffff"/>
+                  <path d="M10.2 10H17.2M20.2 10H22.2"/>
+                  <path d="M10.2 13.6H12.2M15.2 13.6H22.2"/>
+                </g>
+                <path d="M3.5 12V27.2A1.2 1.2 0 0 0 4.7 28.4H27.3A1.2 1.2 0 0 0 28.5 27.2V12L16 21Z" fill="#ffffff"/>
+                <path d="M3.8 28L12.7 18.6M28.2 28L19.3 18.6"/>
+              </svg>
+            </button>
+            <button type="button" class="form-btn-reset" id="mdtResetBtn" title="Reset Form" aria-label="Reset Form">
+              <svg width="26" height="26" viewBox="-0.5 0 33 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 6.4A14.5 14.5 0 0 1 27.5 6.4M27.9 2.3V6.6H23.6"/>
+                <path d="M27.5 25.6A14.5 14.5 0 0 1 4.5 25.6M4.1 29.7V25.4H8.4"/>
+                <path stroke-width="1.9" d="M1.6 19.6V12.4H4.05A1.9 1.9 0 0 1 4.05 16.2H1.6M3.8 16.2L5.65 19.6M11.9 12.4H8.45V19.6H11.9M8.45 16H11.3M18 13.4C17.4 12.5 15.1 12.2 14.55 13.6C14.1 14.9 15.3 15.6 16.4 16C17.6 16.4 18.6 17.2 18.1 18.5C17.5 19.8 15.1 19.7 14.45 18.65M24.45 12.4H21V19.6H24.45M21 16H23.85M26.85 12.4H30.75M28.8 12.4V19.6"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </main>
+
+    <!-- ═══ COMPOSE MAIL MODAL / SHEET ═══ -->
+    <div class="mdt-mail-overlay" id="mdtMailOverlay" hidden></div>
+    <div class="mdt-mail-sheet" id="mdtMailSheet" role="dialog" aria-modal="true" aria-labelledby="mdtMailTitle" hidden>
+      <div class="mdt-mail-handle"></div>
+      <div class="mdt-mail-header">
+        <div class="mdt-mail-title-wrap">
+          <span class="mdt-mail-head-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 12L16 3.5L28.5 12"/>
+              <path d="M6.5 14V7A1 1 0 0 1 7.5 6H24.5A1 1 0 0 1 25.5 7V14" fill="#ffffff"/>
+              <path d="M10.2 10H17.2M20.2 10H22.2M10.2 13.6H12.2M15.2 13.6H22.2"/>
+              <path d="M3.5 12V27.2A1.2 1.2 0 0 0 4.7 28.4H27.3A1.2 1.2 0 0 0 28.5 27.2V12L16 21Z" fill="#e8f5ee"/>
+              <path d="M3.8 28L12.7 18.6M28.2 28L19.3 18.6"/>
+            </svg>
+          </span>
+          <div>
+            <h2 class="mdt-mail-title" id="mdtMailTitle">Compose Mail</h2>
+            <p class="mdt-mail-sub">Select recipients from Database</p>
+          </div>
+        </div>
+        <button type="button" class="sheet-close-btn" id="mdtMailCloseBtn" aria-label="Close mail composer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mdt-mail-body">
+        <!-- TO Multi-Select Dropdown -->
+        <div class="form-group mdt-to-group" id="mdtToGroup">
+          <label class="form-label mdt-to-label" for="mdtToTrigger">
+            <span>To <span class="req-star">*</span></span>
+          </label>
+          <div class="mdt-chips-wrap mdt-chips-wrap--to" id="mdtToChips" hidden></div>
+          <div class="input-wrapper custom-dropdown" id="mdtToDropdown">
+            <div class="form-input dropdown-trigger mdt-to-trigger" id="mdtToTrigger" tabindex="0">
+              <div class="trigger-left">
+                <span id="mdtToText">Select To recipients...</span>
+              </div>
+              <span class="trigger-arrow">&darr;</span>
+            </div>
+            <div class="dropdown-menu multi-select-menu" id="mdtToMenu">
+              <div class="dropdown-search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="M21 21l-4.3-4.3" />
+                </svg>
+                <input type="text" id="mdtToSearch" placeholder="Search email...">
+              </div>
+              <div class="mdt-multi-head">
+                <span id="mdtToCount">0 selected</span>
+                <button type="button" class="mdt-clear-btn" id="mdtToClearBtn">Clear</button>
+              </div>
+              <ul class="dropdown-list" id="mdtToList">
+                <li class="dropdown-item disabled">Loading emails from Database...</li>
+              </ul>
+              <div class="mdt-multi-foot">
+                <button type="button" class="mdt-done-btn" id="mdtToDoneBtn">Done</button>
+              </div>
+            </div>
+          </div>
+          <div class="mdt-field-warning" id="mdtToErrorMsg" role="alert" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Please select at least one recipient in <strong>To</strong>.</span>
+          </div>
+        </div>
+
+        <!-- CC Multi-Select Dropdown -->
+        <div class="form-group mdt-cc-group" id="mdtCcGroup">
+          <label class="form-label mdt-cc-label" for="mdtCcTrigger">
+            <span>CC <small class="mdt-cc-opt">(Optional)</small></span>
+          </label>
+          <div class="mdt-chips-wrap mdt-chips-wrap--cc" id="mdtCcChips" hidden></div>
+          <div class="input-wrapper custom-dropdown" id="mdtCcDropdown">
+            <div class="form-input dropdown-trigger mdt-cc-trigger" id="mdtCcTrigger" tabindex="0">
+              <div class="trigger-left">
+                <span id="mdtCcText">Select CC recipients...</span>
+              </div>
+              <span class="trigger-arrow">&darr;</span>
+            </div>
+            <div class="dropdown-menu multi-select-menu" id="mdtCcMenu">
+              <div class="dropdown-search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="M21 21l-4.3-4.3" />
+                </svg>
+                <input type="text" id="mdtCcSearch" placeholder="Search email...">
+              </div>
+              <div class="mdt-multi-head">
+                <span id="mdtCcCount">0 selected</span>
+                <button type="button" class="mdt-clear-btn" id="mdtCcClearBtn">Clear</button>
+              </div>
+              <ul class="dropdown-list" id="mdtCcList">
+                <li class="dropdown-item disabled">Loading emails from Database...</li>
+              </ul>
+              <div class="mdt-multi-foot">
+                <button type="button" class="mdt-done-btn" id="mdtCcDoneBtn">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subject -->
+        <div class="form-group">
+          <label class="form-label" for="mdtMailSubject">Subject</label>
+          <input type="text" class="form-input" id="mdtMailSubject" placeholder="Mail subject..." autocomplete="off">
+        </div>
+
+        <!-- Body / Cover Note (Editable) -->
+        <div class="form-group">
+          <label class="form-label" for="mdtMailBody">Message <small class="mdt-opt-tag">(Editable)</small></label>
+          <textarea class="form-input form-textarea mdt-mail-textarea" id="mdtMailBody" rows="3" placeholder="Email intro message..."></textarea>
+        </div>
+
+        <!-- Full Live Mail Preview -->
+        <div class="form-group">
+          <label class="form-label">Full Mail Preview</label>
+          <div class="mdt-live-preview-shell" id="mdtLiveMailPreview"></div>
+        </div>
+
+        <div class="mdt-mail-att-summary" id="mdtMailAttSummary" hidden></div>
+      </div>
+
+      <!-- Mail Footer: 2 Action Buttons (Send + Send & Submit) -->
+      <div class="mdt-mail-actions">
+        <button type="button" class="mdt-mail-action-btn mdt-mail-send-btn" id="mdtSendOnlyBtn" title="Send Mail" aria-label="Send Mail">
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 5.2L27.8 16L4.5 26.8Z"/>
+            <path d="M4.5 12.2L22.2 16L4.5 19.8"/>
+            <path d="M4.5 14.2L12.6 16L4.5 17.8"/>
+          </svg>
+          <span>Send</span>
+        </button>
+
+        <button type="button" class="mdt-mail-action-btn mdt-mail-submit-btn" id="mdtSendAndSubmitBtn" title="Send &amp; Submit" aria-label="Send and Submit">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.2 22.8C3.8 22.8 3.2 12.0 10.5 11.2C11.2 4.0 21.8 3.5 22.6 10.4C29.2 11.0 29.2 22.8 22.0 22.8"/>
+            <path d="M17.2 12.3C18.6 10.8 20.6 10.2 22.6 10.4"/>
+            <path d="M16 13.8L21.6 19.8A0.7 0.7 0 0 1 21.1 21H18.6V26.4A1 1 0 0 1 17.6 27.4H14.4A1 1 0 0 1 13.4 26.4V21H10.9A0.7 0.7 0 0 1 10.4 19.8Z" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>Send &amp; Submit</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ PHOTO PREVIEW MODAL ═══ -->
+    <div class="mdt-lightbox" id="mdtLightbox" hidden>
+      <button type="button" class="mdt-lightbox-close" id="mdtLightboxClose" aria-label="Close preview">&times;</button>
+      <img id="mdtLightboxImg" alt="Photo preview">
+      <div class="mdt-lightbox-caption" id="mdtLightboxCaption"></div>
+    </div>
+
+    <!-- ═══ TOAST NOTIFICATION ═══ -->
+    <div class="toast" id="toast"></div>
+
+  </div>
+
+  <script src="custom-calendar.js?v=1.0.1"></script>
+  <script src="maintenance-daily-task.js?v=1.6.3"></script>
+</body>
+
+</html>
