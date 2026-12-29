@@ -168,7 +168,7 @@ jobs:
           if os.path.exists(gradle_path):
               with open(gradle_path, "r", encoding="utf-8") as f:
                   g = f.read()
-              g = re.sub(r'versionCode\s+\d+', 'versionCode 3', g, count=1)
+              g = re.sub(r'versionCode\s+\d+', 'versionCode 4', g, count=1)
               g = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.4.4"', g, count=1)
               if has_fcm and "firebase-messaging" not in g:
                   g = g.replace(
