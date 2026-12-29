@@ -1,0 +1,34 @@
+{
+  "appId": "com.triotrend.fmsmobile",
+  "appName": "FMS Mobile",
+  "webDir": "www",
+  "server": {
+    "url": "https://arpannazir244-eng.github.io/fmsmobile/login.html",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "arpannazir244-eng.github.io"
+    ],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#fbf6eb",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#fbf6eb",
+      "androidSplashResourceName": "splash",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#fbf6eb",
+      "overlaysWebView": false
+    }
+  }
+}
